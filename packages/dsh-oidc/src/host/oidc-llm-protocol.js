@@ -82,10 +82,16 @@ export function oidcLlmToken(raw, descriptor, now, previous) {
 
 export function oidcLlmIdentity(raw) {
   if (typeof raw.sub !== 'string' || !/^[\x21-\x7e]{1,255}$/.test(raw.sub)) throw protocolError('oidc_userinfo_invalid', 'UserInfo has no valid subject')
-  for (const key of ['name', 'preferred_username', 'picture', 'email']) {
+  for (const key of ['name', 'preferred_username', 'picture', 'email', 'affiliation', 'eduCategory']) {
     if (raw[key] !== undefined && typeof raw[key] !== 'string') throw protocolError('oidc_userinfo_invalid', 'UserInfo claim type is invalid')
   }
   if (raw.email_verified !== undefined && typeof raw.email_verified !== 'boolean') throw protocolError('oidc_userinfo_invalid', 'UserInfo claim type is invalid')
-  // Existing account UI consumes only the stable subject and display name.
-  return { sub: raw.sub, name: raw.name?.trim().slice(0, 256) || raw.preferred_username?.trim().slice(0, 256) || '已登录' }
+  const affiliation = raw.affiliation?.trim().slice(0, 200)
+  const eduCategory = ['staff', 'undergraduate', 'graduate'].includes(raw.eduCategory?.trim()) ? raw.eduCategory.trim() : undefined
+  return {
+    sub: raw.sub,
+    name: raw.name?.trim().slice(0, 256) || raw.preferred_username?.trim().slice(0, 256) || '已登录',
+    ...(affiliation ? { affiliation } : {}),
+    ...(eduCategory ? { eduCategory } : {}),
+  }
 }

@@ -253,6 +253,17 @@ test('OAuth-only draft is explicit and uses standard UserInfo claims without cla
   assert.equal(oidcLlmIdentity({ sub: 'x' }).name, '已登录')
 })
 
+test('gateway identity projects only the normalized affiliation and education category', () => {
+  assert.deepEqual(oidcLlmIdentity({
+    sub: 'subject-1', name: '测试用户', affiliation: ' 信息化与网络管理处 ', eduCategory: ' staff ', idCard: 'ignored',
+  }), { sub: 'subject-1', name: '测试用户', affiliation: '信息化与网络管理处', eduCategory: 'staff' })
+  for (const eduCategory of ['unknown', 'admin', '', undefined]) {
+    assert.equal(oidcLlmIdentity({ sub: 'subject-1', eduCategory }).eduCategory, undefined)
+  }
+  assert.throws(() => oidcLlmIdentity({ sub: 'subject-1', eduCategory: 1 }), error => error.code === 'oidc_userinfo_invalid')
+  assert.throws(() => oidcLlmIdentity({ sub: 'subject-1', affiliation: {} }), error => error.code === 'oidc_userinfo_invalid')
+})
+
 for (const [name, update] of [
   ['missing ID Token', { omitID: true }], ['wrong nonce', { claim: { nonce: 'wrong' } }],
   ['wrong audience', { claim: { aud: 'other' } }], ['wrong authorized party', { claim: { azp: 'other' } }],
