@@ -2,6 +2,7 @@ import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { apply as applyEnterpriseProvider } from './provider/index.js'
 import { GatewayDesktopBackend, GatewayWebBackend } from './gateway-backend.js'
 import { enterpriseProviderConfig, loadEnterpriseProfiles, publicProfile } from './profile.js'
+import { oidcIdentityContext } from './account-context.js'
 
 export const name = 'dsh-oidc'
 const remoteInitializers = []
@@ -17,6 +18,8 @@ export class OidcAccountService extends TypertRemoteService {
     if (this.profiles.size === 0 && config.allowEmptyProfiles !== true) throw new Error('dsh-oidc requires at least one Enterprise Profile')
     this.uiMode = ['external', 'models-only'].includes(config.uiMode) ? config.uiMode : 'standard'
     this.manageProductBrand = config.manageProductBrand !== false
+    this.identityContextEnabled = config.identityContext === true
+    this.identityContexts = new Map()
     if (config.configFile !== undefined) {
       const source = config.configFile
       if (!source || typeof source.path !== 'string' || !source.path || typeof source.examplesPath !== 'string' || !source.examplesPath) throw new Error('Invalid enterprise configuration file location')
@@ -71,6 +74,22 @@ export class OidcAccountService extends TypertRemoteService {
         })
       })
     }
+    if (this.identityContextEnabled && typeof ctx.inject === 'function') {
+      ctx.inject(['systemPrompt'], inner => {
+        inner.systemPrompt.section({
+          name: 'eduwork:oidc-account-identity',
+          order: 165,
+          interpolate: false,
+          text: () => {
+            for (const status of this.identityContexts.values()) {
+              const text = oidcIdentityContext(status)
+              if (text) return text
+            }
+            return ''
+          },
+        })
+      })
+    }
   }
 
   async callBackend(method, ...args) {
@@ -99,6 +118,8 @@ export class OidcAccountService extends TypertRemoteService {
   }
 
   notifyAccount(status, { force = false } = {}) {
+    if (status?.state === 'connected') this.identityContexts.set(status.profileID, status)
+    else this.identityContexts.delete(status.profileID)
     // A completed sign-in replaces authorization even when both sessions are
     // "connected". Consumers must reset work blocked by the previous session.
     if (force || this.accountStates.get(status.profileID) !== status.state) {

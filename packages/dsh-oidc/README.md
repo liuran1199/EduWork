@@ -39,6 +39,7 @@ npm run check
 - 请求前检查 Token 有效期；临近到期自动刷新，并发刷新合并为一次。
 - 退出清理本地授权并取消在途模型请求，尽力撤销 Refresh Token。已签发 Access Token 的服务端有效期由服务端管理。
 - 模型目录、JSON/SSE、推理档位和附件处理复用 DSH Provider。机构配额由[可选扩展](docs/account-extensions.md)通过共享 Host 传输读取。
+- 默认不把用户资料加入模型上下文。配置项 `identityContext: true` 时，仅向系统提示词加入已验证的姓名、单位和教育身份类别（`staff` / `undergraduate` / `graduate`），并标明不是指令、不代表授权；其他 CAS 属性不进入上下文。
 - 品牌配置只接受受限数据，不加载远程代码。插件面向单机客户端，Web 仅监听本机。
 
 进一步阅读：[Profile 配置](docs/enterprise-profile.md)、[桌面 Host](docs/desktop-host.md)、[架构](docs/architecture.md)、[安全边界](docs/security-model.md)、[开发](docs/development.md)。

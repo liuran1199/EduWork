@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-26T09:44:06.982Z",
-  "fileSetSHA256": "00e41692268b647191d409788cb4e332f6c8c9605b43de5c00121c521ce3af1b",
+  "createdAt": "2026-12-26T09:47:14.653Z",
+  "fileSetSHA256": "60ab197ea38fcedf81c018bdab25cc541f3bf1636cdb99b81639f962e1b87fd4",
   "files": [
     {
       "path": ".gitattributes",
@@ -7488,6 +7488,10 @@
       "sha256": "e69429736eb1cc2812a0f08cfedc03a7097f729b8f4220af5ff03d4d588d63fb"
     },
     {
+      "path": "packages/dsh-oidc/lib/account-context.js",
+      "sha256": "d162a5bd3b8e216d2fcae174e0428fd208cdbf04a35c9b0fee59803fa36da680"
+    },
+    {
       "path": "packages/dsh-oidc/lib/callback-page.js",
       "sha256": "ff3b532a01c751ce5e8d60c8eebcaf587cece7bdeae1842c6fc60cfdca73545d"
     },
@@ -7513,7 +7517,7 @@
     },
     {
       "path": "packages/dsh-oidc/lib/index.js",
-      "sha256": "c0ded85366a85513c6e028ada30883ecf807154f4f611a0091cd12c5e3209acf"
+      "sha256": "d6a688ffbd6d71d59d0e5e458d8681db7eaf77c64b67e996dbae519c97f06e10"
     },
     {
       "path": "packages/dsh-oidc/lib/litellm-protocol.js",
@@ -7629,11 +7633,11 @@
     },
     {
       "path": "packages/dsh-oidc/README_EN.md",
-      "sha256": "27b9bea65652da4941976b8b8faaf5adf61c48d59ff1acf6a33fd009b8e369db"
+      "sha256": "ff0565c82e144cbb0b88e509e88504681257d15ca61dda243e33b6bf59b9c2b8"
     },
     {
       "path": "packages/dsh-oidc/README.md",
-      "sha256": "df438326034bb2f6ed1f18201ff1516f14a72a2a4dae8a66cfad887a305b72e3"
+      "sha256": "7e24c50e414a02400430bdcad71a66fb85b2a1440eb317638ba2958876849e2f"
     },
     {
       "path": "packages/dsh-oidc/schema/enterprise-profile.v1alpha1.schema.json",
@@ -7732,6 +7736,10 @@
       "sha256": "a828d899e0a9fda1515dbfa4ab41fa85b86654362e99caf28ebc3c9e3cdbd4d7"
     },
     {
+      "path": "packages/dsh-oidc/src/host/account-context.js",
+      "sha256": "d162a5bd3b8e216d2fcae174e0428fd208cdbf04a35c9b0fee59803fa36da680"
+    },
+    {
       "path": "packages/dsh-oidc/src/host/callback-page.js",
       "sha256": "ff3b532a01c751ce5e8d60c8eebcaf587cece7bdeae1842c6fc60cfdca73545d"
     },
@@ -7749,7 +7757,7 @@
     },
     {
       "path": "packages/dsh-oidc/src/host/index.js",
-      "sha256": "c0ded85366a85513c6e028ada30883ecf807154f4f611a0091cd12c5e3209acf"
+      "sha256": "d6a688ffbd6d71d59d0e5e458d8681db7eaf77c64b67e996dbae519c97f06e10"
     },
     {
       "path": "packages/dsh-oidc/src/host/litellm-protocol.js",
@@ -7830,6 +7838,10 @@
     {
       "path": "packages/dsh-oidc/SUPPORT.md",
       "sha256": "ebdb5ea10afa0a9649128920560a0d46b925601d0efaeb8c2243eea7a7a8ec77"
+    },
+    {
+      "path": "packages/dsh-oidc/test/account-context.test.js",
+      "sha256": "93c3389b43c367bb2e6ae9127e75580d91d770138d704bce8873a8976c4d49b9"
     },
     {
       "path": "packages/dsh-oidc/test/account-state.test.js",

@@ -39,6 +39,7 @@ See [integration](docs/getting-started.en.md) for profile loading, Host composit
 - Requests check token expiry and refresh near expiry. Concurrent refresh callers share one request.
 - Logout removes local authorization, cancels in-flight model requests and attempts Refresh Token revocation. Server policy determines the lifetime of issued Access Tokens.
 - Catalogs, JSON/SSE, reasoning and attachments reuse the DSH Provider. Optional [institution extensions](docs/account-extensions.en.md) read quota through shared Host transport.
+- User profile data is not added to model context by default. With `identityContext: true`, the system prompt receives only the verified name, affiliation and education category (`staff` / `undergraduate` / `graduate`), marked as neither instructions nor authorization; other CAS attributes never enter the context.
 - Branding accepts bounded data, never remote code. This is a single-user client; Web listens on loopback only.
 
 Further reading: [Profiles](docs/enterprise-profile.en.md), [desktop Host](docs/desktop-host.en.md), [architecture](docs/architecture.en.md), [security](docs/security-model.en.md), [development](docs/development.en.md).
