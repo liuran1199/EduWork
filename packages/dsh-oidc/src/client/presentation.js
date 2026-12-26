@@ -15,8 +15,13 @@ export function accountAffiliation(status) {
   return cleanText(status?.affiliation)
 }
 
-export function accountStatusLine(profile, statusLabel, userName = '', affiliation = '') {
-  const organization = cleanText(affiliation) || accountOrganization(profile)
+export function accountEduCategory(status) {
+  const category = cleanText(status?.eduCategory)
+  return ['staff', 'undergraduate', 'graduate'].includes(category) ? category : ''
+}
+
+export function accountStatusLine(profile, statusLabel, userName = '', affiliation = '', eduCategoryLabel = '') {
+  const organization = [cleanText(affiliation) || accountOrganization(profile), cleanText(eduCategoryLabel)].filter(Boolean).join(' · ')
   const label = cleanText(statusLabel)
   return userName && organization ? `${organization} · ${label}` : label
 }

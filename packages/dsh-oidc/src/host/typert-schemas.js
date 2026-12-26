@@ -35,7 +35,9 @@ const publicProfileSchema = z.object({
 
 const accountSchema = z.object({
   profileID: z.string(), displayName: z.string(), organization: z.string(), state: z.string(),
-  userName: z.string().optional(), affiliation: z.string().optional(), accessExpiresAt: z.string().optional(),
+  userName: z.string().optional(), affiliation: z.string().optional(),
+  eduCategory: z.enum(['staff', 'undergraduate', 'graduate']).optional(),
+  accessExpiresAt: z.string().optional(),
   credentialRef: z.string(), credentialReady: z.boolean(), credentialState: z.string().optional(),
   capabilities: z.array(z.string()).optional(),
 }).strict()

@@ -1,7 +1,7 @@
 import { NS, dictionaries } from './locale.js'
 import React, { useEffect, useState } from 'react'
 import oidcRemote from './remote.js'
-import { accountAffiliation, accountOrganization, accountStatusLine, accountUserName } from './presentation.js'
+import { accountAffiliation, accountEduCategory, accountOrganization, accountStatusLine, accountUserName } from './presentation.js'
 import { ManagedProviderCard } from './managed-provider.js'
 import { useSignIn } from './use-sign-in.js'
 import { useAccountStatus } from './use-account-status.js'
@@ -92,13 +92,15 @@ function EnterpriseAccountCard({ t, service, configuration }: any) {
   const begin = () => account.run('login', () => login.begin(profile.id))
   const stateLabel = account.status?.state === 'connected' ? t('account.connected') : t('account.disconnected')
   const userName = accountUserName(account.status)
+  const educationCategory = accountEduCategory(account.status)
+  const educationLabel = educationCategory ? t(`account.eduCategory.${educationCategory}`) : ''
   return h('section', { style: { padding: '16px 0', borderBottom: `1px solid ${border}` } },
     h('div', { style: { display: 'flex', justifyContent: 'space-between', gap: 16, alignItems: 'flex-start' } },
       h('div', { style: { display: 'flex', gap: 10, minWidth: 0 } },
         h(ProductMark, { profile, size: 36 }),
         h('div', null,
           h('strong', { style: { display: 'block', fontSize: 14 } }, userName || profile.displayName),
-          h('span', { style: { color: 'var(--dsw-alias-label-secondary)', fontSize: 12 } }, accountStatusLine(profile, stateLabel, userName, accountAffiliation(account.status))))),
+          h('span', { style: { color: 'var(--dsw-alias-label-secondary)', fontSize: 12 } }, accountStatusLine(profile, stateLabel, userName, accountAffiliation(account.status), educationLabel)))),
       configuration.profiles.length > 1 && h('select', { value: profile.id, onChange: (event: any) => setProfileID(event.currentTarget.value), style: button },
         ...configuration.profiles.map((candidate: any) => h('option', { key: candidate.id, value: candidate.id }, candidate.displayName)))),
     h('p', { style: { margin: '12px 0 0', color: 'var(--dsw-alias-label-secondary)', fontSize: 12, lineHeight: 1.6 } },
@@ -154,12 +156,14 @@ function FooterAccount({ t, service, configuration, renderSlot, wide = true }: a
   const profile = configuration.profiles[0]
   const status = useAccountStatus(service, profile.id)
   const userName = accountUserName(status)
+  const educationCategory = accountEduCategory(status)
+  const educationLabel = educationCategory ? t(`account.eduCategory.${educationCategory}`) : ''
   const statusLabel = status?.state === 'connected' ? (profile.provider ? t('account.footerConnected') : t('account.identityConnected')) : t('account.footerSetup')
   const account = h(AccountMenu, { t, service, profile, renderSlot, wide }, h('div', { style: { display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 } },
     h(ProductMark, { profile, size: 28 }),
     wide && h('div', { style: { minWidth: 0 } },
       h('div', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 13, fontWeight: 600 } }, userName || accountOrganization(profile)),
-      h('div', { style: { fontSize: 10, color: 'var(--dsw-alias-label-tertiary)' } }, accountStatusLine(profile, statusLabel, userName, accountAffiliation(status))))))
+      h('div', { style: { fontSize: 10, color: 'var(--dsw-alias-label-tertiary)' } }, accountStatusLine(profile, statusLabel, userName, accountAffiliation(status), educationLabel)))))
   return h('div', { style: { display: 'flex', flexDirection: 'column', width: wide ? '100%' : 36, minWidth: 0 } },
     account,
     typeof renderSlot === 'function' ? renderSlot('oidc.account.footer.details', { profile, status, service, wide }, { fallback: null }) : null)

@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { accountAffiliation, accountOrganization, accountUserName } from './presentation.js'
+import { accountAffiliation, accountEduCategory, accountOrganization, accountUserName } from './presentation.js'
 import { useAccountStatus } from './use-account-status.js'
 import { useSignIn } from './use-sign-in.js'
 
@@ -18,6 +18,8 @@ export function AccountMenu({ t, service, profile, children, renderSlot, wide = 
   const initialFocus = useRef<'first' | 'last'>('first')
   const id = useId(), login = useSignIn(service)
   const connected = status?.state === 'connected', signedIn = connected || status?.state === 'authenticated'
+  const educationCategory = accountEduCategory(status)
+  const educationLabel = educationCategory ? t(`account.eduCategory.${educationCategory}`) : ''
   const close = (restore = false) => { setOpen(false); if (restore) trigger.current?.focus() }
   useEffect(() => {
     if (!open) return
@@ -63,7 +65,7 @@ export function AccountMenu({ t, service, profile, children, renderSlot, wide = 
   const defaultContent = signedIn && button(busy ? t('menu.processing') : t('menu.check'), () => void run(refreshAccount))
   const content = open && h('div', { ref: panel, id, role: 'menu', tabIndex: -1, 'aria-label': t('menu.menu'), onKeyDown: keydown,
     style: { position: 'fixed', zIndex: 11000, ...position, width: 'min(296px, calc(100vw - 16px))', maxHeight: 'min(540px, calc(100vh - 80px))', overflowY: 'auto', boxSizing: 'border-box', padding: 14, border: '1px solid var(--dsw-alias-border-l2, #e1e4eb)', borderRadius: 13, background: 'var(--dsw-alias-bg-layer-1, #fff)', color: 'var(--dsw-alias-label-primary, #20232c)', boxShadow: '0 12px 38px #17264d20', fontSize: 12 } },
-    h('div', { role: 'presentation', style: { padding: '2px 3px 12px' } }, h('strong', null, accountUserName(status) || accountOrganization(profile)), h('div', { style: { marginTop: 4, color: secondary } }, accountAffiliation(status) || accountOrganization(profile))),
+    h('div', { role: 'presentation', style: { padding: '2px 3px 12px' } }, h('strong', null, accountUserName(status) || accountOrganization(profile)), h('div', { style: { marginTop: 4, color: secondary } }, [accountAffiliation(status) || accountOrganization(profile), educationLabel].filter(Boolean).join(' · '))),
     typeof renderSlot === 'function' ? renderSlot('oidc.account.menu.details', { profile, status, busy, run, refreshAccount, defaultContent }, { fallback: defaultContent }) : defaultContent,
     h('div', { style: { display: 'grid', gap: 6 } },
       !signedIn && button(busy ? t('menu.processing') : profile.brand?.loginButtonLabel || t('menu.login'), () => void run(() => login.begin(profile.id))),

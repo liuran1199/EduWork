@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  accountOrganization, accountStatusLine, accountUserName, modelCapabilitySummary, runtimeModelDraft, serializeRuntimeModelDraft,
+  accountEduCategory, accountOrganization, accountStatusLine, accountUserName, modelCapabilitySummary, runtimeModelDraft, serializeRuntimeModelDraft,
 } from '../src/client/presentation.js'
 
 const profile = { displayName: 'ECNU Chat', organization: '华东师范大学' }
@@ -22,6 +22,14 @@ test('bounded brand organization name overrides the deployment label on presenta
   const branded = { ...profile, brand: { organizationName: '示例大学' } }
   assert.equal(accountOrganization(branded), '示例大学')
   assert.equal(accountStatusLine(branded, '企业模型已连接', '示例用户'), '示例大学 · 企业模型已连接')
+})
+
+test('account presentation shows the verified affiliation and education category', () => {
+  assert.equal(accountEduCategory({ eduCategory: ' staff ' }), 'staff')
+  assert.equal(accountEduCategory({ eduCategory: 'unknown' }), '')
+  assert.equal(accountEduCategory({}), '')
+  assert.equal(accountStatusLine(profile, '已连接', '示例用户', '信息化与网络管理处', '教职工'),
+    '信息化与网络管理处 · 教职工 · 已连接')
 })
 
 test('shared provider presentation preserves desktop model capabilities', () => {

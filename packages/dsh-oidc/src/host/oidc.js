@@ -82,6 +82,13 @@ function presentationText(value) {
   return typeof value === 'string' ? value.trim() : ''
 }
 
+const EDUCATION_CATEGORIES = new Set(['staff', 'undergraduate', 'graduate'])
+
+function educationCategory(value) {
+  const category = presentationText(value)
+  return EDUCATION_CATEGORIES.has(category) ? category : ''
+}
+
 function account(profile, session, credentialReady, credentialState = '') {
   return {
     profileID: profile.id,
@@ -90,6 +97,7 @@ function account(profile, session, credentialReady, credentialState = '') {
     state: session ? 'connected' : 'signed_out',
     ...(session?.identity?.name ? { userName: session.identity.name } : {}),
     ...(session?.identity?.affiliation ? { affiliation: session.identity.affiliation } : {}),
+    ...(session?.identity?.eduCategory ? { eduCategory: session.identity.eduCategory } : {}),
     ...(session?.expiresAt ? { accessExpiresAt: new Date(session.expiresAt * 1000).toISOString() } : {}),
     credentialRef: '',
     credentialReady,
@@ -357,6 +365,7 @@ export class WebOidcBackend {
     if (!equalText(userInfo.sub, claims.sub)) throw publicError('oidc_userinfo_invalid', 'OIDC UserInfo subject does not match ID Token')
     const userName = presentationText(userInfo.name) || presentationText(userInfo.sub)
     const affiliation = presentationText(userInfo.affiliation)
+    const eduCategory = educationCategory(userInfo.eduCategory)
     return {
       issuer: profile.oidc.issuer,
       clientId: profile.oidc.clientId,
@@ -368,6 +377,7 @@ export class WebOidcBackend {
         sub: claims.sub,
         name: userName,
         ...(affiliation ? { affiliation } : {}),
+        ...(eduCategory ? { eduCategory } : {}),
       },
       capabilities: [],
     }

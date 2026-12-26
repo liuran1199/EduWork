@@ -249,7 +249,11 @@ function providerFetch(options = {}) {
       })
     }
     if (target === 'https://keys.example.net/oauth/jwks.json') return Response.json({ keys: [{ ...jwk, kid: 'acceptance-key', use: 'sig', alg: 'RS256' }] })
-    if (target === 'https://userinfo.example.net/oauth/userinfo') return Response.json({ sub: options.userInfoSubject ?? subject, name: options.name })
+    if (target === 'https://userinfo.example.net/oauth/userinfo') return Response.json({
+      sub: options.userInfoSubject ?? subject, name: options.name,
+      ...(options.affiliation === undefined ? {} : { affiliation: options.affiliation }),
+      ...(options.eduCategory === undefined ? {} : { eduCategory: options.eduCategory }),
+    })
     if (target.endsWith('/oauth/revoke')) return new Response('', { status: 200 })
     throw new Error(`unexpected fetch ${target}`)
   }
@@ -325,6 +329,26 @@ test('standard UserInfo name is preferred and management-plane subject data cann
   const session = JSON.parse(state.secrets.get(sessionRef(profile)))
   assert.equal(session.identity.name, 'Alice Example')
   assert.notEqual(session.identity.sub, 'management-subject-must-not-overwrite-oidc')
+})
+
+test('standard UserInfo education category and affiliation are projected to the account', async () => {
+  for (const [input, expected] of [
+    ['staff', 'staff'], ['undergraduate', 'undergraduate'], ['graduate', 'graduate'],
+    ['unknown', undefined], ['admin', undefined], [' staff ', 'staff'], [undefined, undefined],
+  ]) {
+    const provider = providerFetch({ name: 'Alice Example', affiliation: '信息化与网络管理处', eduCategory: input })
+    const state = harness(provider.fetch)
+    const begin = await state.backend.begin(profile.id)
+    const authorization = new URL(begin.authorizationURL)
+    provider.setNonce(authorization.searchParams.get('nonce'))
+    const response = callbackResponse()
+    await state.route().handler({ url: `/oauth/callback?code=x&state=${authorization.searchParams.get('state')}` }, response)
+    const session = JSON.parse(state.secrets.get(sessionRef(profile)))
+    assert.equal(session.identity.eduCategory, expected)
+    const status = await state.backend.status(profile.id)
+    assert.equal(status.eduCategory, expected)
+    assert.equal(status.affiliation, '信息化与网络管理处')
+  }
 })
 
 test('callback rejects duplicate security parameters', async () => {
