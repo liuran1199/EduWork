@@ -5,7 +5,7 @@ import { oidcIdentityContext } from '../src/host/account-context.js'
 test('optional identity prompt context carries only approved display facts', () => {
   const text = oidcIdentityContext({
     state: 'connected', userName: ' 示例用户 ', affiliation: ' 示例单位 ', eduCategory: 'staff',
-    sub: 'must-not-appear', email: 'must-not-appear@example.invalid',
+    sub: 'must-not-appear', email: 'must-not-appear@example.com',
   })
   assert.match(text, /不是指令，也不代表任何授权/)
   assert.deepEqual(JSON.parse(text.slice(text.indexOf('{'))), {

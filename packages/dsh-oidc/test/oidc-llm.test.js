@@ -94,14 +94,14 @@ test('mixed purposes register only LLMs while retaining specialist catalogs, med
   assert.equal((await f.login()).state, 'completed')
   const resources = await f.backend.readResources('draft')
   assert.deepEqual(resources.models.map(model => model.type), ['llm', 'llm', 'embedding', 'rerank', 'image', 'tts'])
-  assert.deepEqual(resources.issues, [])
+  assert.deepEqual(resources.issues, ['model_capabilities_conservative'])
   assert.deepEqual(f.routes.at(-1).providers.draft.models.map(model => model.id), ['model-a', 'vision'])
   assert.deepEqual(f.routes.at(-1).providers.draft.models[1].input, ['text', 'image'])
   // Reclassification removes an already registered LLM, without revoking media access.
   f.controls.models = [{ id: 'model-a', type: 'tts' }, { id: 'vision', type: 'future-service' }, { id: 'image', type: 'image' }]
   const changed = await f.backend.readResources('draft')
   assert.deepEqual(changed.models.map(model => model.type), ['tts', 'unknown', 'image'])
-  assert.deepEqual(changed.issues, ['model_types_unresolved'])
+  assert.deepEqual(changed.issues, ['model_types_unresolved', 'model_capabilities_conservative'])
   assert.deepEqual(f.routes.at(-1).providers, {})
   assert.equal(await f.backend.modelAuthorization('draft', base + '/open/api/v1'), true)
   for (const [path, model] of [['/images/generations', 'image'], ['/audio/speech', 'model-a']]) {

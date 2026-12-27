@@ -78,3 +78,64 @@ test('invalid local types and malformed authorized rows are rejected before regi
     assert.throws(() => normalizeResourceModels(raw, profile({})))
   }
 })
+
+test('valid /models capabilities override reviewed metadata while preserving the deployment output budget', () => {
+  const reviewed = profile({
+    defaultContextWindow: 1048576, defaultMaxTokens: 256000,
+    models: [{ id: 'flash', type: 'llm', name: 'Reviewed Flash', input: ['text'], reasoning: false }],
+  })
+  const models = normalizeResourceModels({
+    data: [{ id: 'flash', object: 'model', type: 'llm', name: 'Service Flash', contextWindow: 1048576, maxTokens: 393216, input: ['text', 'image'], reasoning: true }],
+  }, reviewed)
+  assert.equal(models[0].name, 'Service Flash')
+  assert.equal(models[0].contextWindow, 1048576)
+  assert.equal(models[0].maxTokens, 256000, 'per-model maxTokens must be capped by the verified deployment budget')
+  assert.deepEqual(models[0].input, ['text', 'image'])
+  assert.equal(models[0].reasoning, true)
+  const value = enterpriseProviderConfig(new Map([[reviewed.id, discovered(reviewed, { data: [{ id: 'flash', object: 'model', type: 'llm', contextWindow: 1048576, maxTokens: 393216, input: ['text', 'image'], reasoning: true }] })]]))
+  assert.equal(value.providers.example.models[0].contextWindow, 1048576)
+  assert.equal(value.providers.example.models[0].maxTokens, 256000)
+  assert.equal(value.providers.example.defaultMaxTokens, 256000)
+})
+
+test('invalid or missing advertised capabilities fall back to reviewed metadata, never trusting bad limits', () => {
+  const reviewed = profile({ models: [{ id: 'reviewed', type: 'llm', name: 'Reviewed', input: ['image'], reasoning: false, contextWindow: 8192, maxTokens: 2048 }] })
+  for (const row of [
+    { id: 'reviewed', type: 'llm', contextWindow: 0, maxTokens: -1 },
+    { id: 'reviewed', type: 'llm', contextWindow: 8192, maxTokens: 9000 },
+    { id: 'reviewed', type: 'llm', contextWindow: '8192', maxTokens: 2048 },
+    { id: 'reviewed', type: 'llm', input: ['text', 'audio'], reasoning: 'yes' },
+  ]) {
+    const [model] = normalizeResourceModels({ data: [row] }, reviewed)
+    assert.equal(model.contextWindow, 8192)
+    assert.equal(model.maxTokens, 2048)
+    assert.deepEqual(model.input, ['image'])
+    assert.equal(model.reasoning, false)
+  }
+})
+
+test('unreviewed models with missing or invalid capability metadata use conservative defaults and report it', () => {
+  const fallback = new Set()
+  const models = normalizeResourceModels({ data: [
+    { id: 'new-without-metadata', type: 'llm' },
+    { id: 'new-with-bad-metadata', type: 'llm', contextWindow: 1048576, maxTokens: 2000000, input: ['text'], reasoning: true },
+  ] }, profile({ defaultContextWindow: 1048576, defaultMaxTokens: 256000 }), fallback)
+  for (const model of models) {
+    assert.equal(model.contextWindow, 32768)
+    assert.equal(model.maxTokens, 4096)
+    assert.deepEqual(model.input, ['text'])
+    assert.equal(model.reasoning, false)
+  }
+  assert.deepEqual([...fallback].sort(), ['new-with-bad-metadata', 'new-without-metadata'])
+})
+
+test('complete unreviewed /models metadata is accepted, with maxTokens capped by the deployment budget', () => {
+  const models = normalizeResourceModels({ data: [
+    { id: 'new-model', type: 'llm', name: 'New Model', contextWindow: 131072, maxTokens: 65536, input: ['text', 'image'], reasoning: true },
+  ] }, profile({ defaultMaxTokens: 256000 }))
+  assert.equal(models[0].contextWindow, 131072)
+  assert.equal(models[0].maxTokens, 65536)
+  assert.deepEqual(models[0].input, ['text', 'image'])
+  assert.equal(models[0].reasoning, true)
+  assert.equal(models[0].name, 'New Model')
+})

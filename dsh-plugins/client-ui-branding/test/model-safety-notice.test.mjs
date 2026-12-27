@@ -33,7 +33,7 @@ test('campus classification uses only cppu.edu.cn API hostnames', () => {
   ]) assert.equal(isCampusAPIBaseURL(value), false, value)
 })
 
-test('public model-boundaries payload is validated and uses upstreamHost', () => {
+test('public model-boundaries payload is validated and explicit dataBoundary wins', () => {
   assert.equal(boundaryURLFromAPIBase('https://jdwork.cppu.edu.cn/open/api/v1'),
     'https://jdwork.cppu.edu.cn/open/api/v1/model-boundaries')
   assert.equal(upstreamHostname('API.CPPU.EDU.CN.'), 'api.cppu.edu.cn')
@@ -42,15 +42,21 @@ test('public model-boundaries payload is validated and uses upstreamHost', () =>
   assert.equal(upstreamHostname(''), null)
 
   const payload = { schemaVersion: 1, models: [
-    { id: 'flash', upstreamHost: 'api.deepseek.com', dataBoundary: 'internal' }, // host is authoritative
+    { id: 'flash', upstreamHost: 'api.deepseek.com', dataBoundary: 'internal' },
     { id: 'local', upstreamHost: 'api.cppu.edu.cn' },
+    { id: 'fallback-host', upstreamHost: 'sub.cppu.edu.cn', dataBoundary: 'invalid' },
+    { id: 'explicit-external', upstreamHost: 'api.cppu.edu.cn', dataBoundary: 'external' },
+    { id: 'unknown-id', upstreamHost: 'api.cppu.edu.cn', dataBoundary: 'internal' },
     { id: 'bad-url', upstreamHost: 'https://api.cppu.edu.cn/v1' },
     { id: 'missing-host' },
     { id: 'bad host', upstreamHost: 'bad host' },
   ] }
-  assert.deepEqual(campusModelKeysFromBoundary(payload, 'gateway'), ['gateway\u0000local'])
-  assert.deepEqual(campusModelKeysFromBoundary({ ...payload, schemaVersion: 2 }, 'gateway'), [])
-  assert.deepEqual(campusModelKeysFromBoundary(payload, ''), [])
+  const valid = ['flash', 'local', 'fallback-host', 'explicit-external', 'bad-url', 'missing-host', 'bad host']
+  assert.deepEqual(campusModelKeysFromBoundary(payload, 'gateway', valid).sort(),
+    ['gateway\u0000flash', 'gateway\u0000local', 'gateway\u0000fallback-host'].sort())
+  assert.deepEqual(campusModelKeysFromBoundary(payload, 'gateway', ['local']), ['gateway\u0000local'])
+  assert.deepEqual(campusModelKeysFromBoundary({ ...payload, schemaVersion: 2 }, 'gateway', valid), [])
+  assert.deepEqual(campusModelKeysFromBoundary(payload, '', valid), [])
 })
 
 test('client-configured provider URLs are classified from their resolved profile', () => {

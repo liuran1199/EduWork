@@ -47,17 +47,23 @@ export function boundaryURLFromAPIBase(apiBase) {
 
 /**
  * Turn the gateway's public model-boundaries payload into campus keys for
- * this provider. `upstreamHost` is authoritative; a missing or malformed
- * value simply leaves the model in the external (fail-closed) set.
+ * this provider. An explicit valid dataBoundary for a model currently in the
+ * OIDC provider's catalog wins. Missing/invalid values fall back to the
+ * reviewed upstreamHost domain rule; unknown ids never produce a key.
  */
-export function campusModelKeysFromBoundary(payload, providerID) {
+export function campusModelKeysFromBoundary(payload, providerID, validModelIDs) {
   if (payload?.schemaVersion !== 1 || !Array.isArray(payload?.models)
     || typeof providerID !== 'string' || providerID === '') return []
+  const valid = new Set(Array.isArray(validModelIDs) ? validModelIDs : [])
   const campus = []
   for (const item of payload.models) {
     if (typeof item?.id !== 'string' || item.id === '') continue
+    if (!valid.has(item.id)) continue
+    const key = `${providerID}\u0000${item.id}`
+    if (item.dataBoundary === 'internal') { campus.push(key); continue }
+    if (item.dataBoundary === 'external') continue
     const host = upstreamHostname(item.upstreamHost)
-    if (host !== null && isCampusHostname(host)) campus.push(`${providerID}\u0000${item.id}`)
+    if (host !== null && isCampusHostname(host)) campus.push(key)
   }
   return campus
 }

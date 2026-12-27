@@ -406,7 +406,8 @@ function withGatewayAuth(Base) {
       const descriptor = await this.discover(profile)
       try {
         const raw = await readGatewayJSON(await this.authorizedFetch(profileID, `${descriptor.baseURL}/models`))
-        const models = Array.isArray(raw.data) && raw.data.length === 0 ? [] : normalizeResourceModels(raw, this.reviewedProfiles.get(profileID))
+        const capabilityFallbackIDs = new Set()
+        const models = Array.isArray(raw.data) && raw.data.length === 0 ? [] : normalizeResourceModels(raw, this.reviewedProfiles.get(profileID), capabilityFallbackIDs)
         await this.gatewayCurrent(profile, session, epoch)
         const next = Object.freeze({ ...profile, provider: Object.freeze({ ...profile.provider, baseURL: descriptor.baseURL, models }) })
         // updateProvider is synchronous in the Host; no asynchronous account switch gap.
@@ -414,6 +415,7 @@ function withGatewayAuth(Base) {
         this.profiles.set(profileID, next)
         result.models = models
         if (models.some(model => model.type === 'unknown')) result.issues.push('model_types_unresolved')
+        if (capabilityFallbackIDs.size > 0) result.issues.push('model_capabilities_conservative')
       } catch (cause) {
         if (cause.code === 'oidc_login_cancelled' || cause.code === 'oidc_login_required') throw cause
         result.issues.push('models_unavailable')

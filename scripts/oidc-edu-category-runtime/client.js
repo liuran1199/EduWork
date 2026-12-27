@@ -98,6 +98,7 @@ window.__ModuleLoader__.load({
 				"managed.decidedByService": "由服务决定",
 				"managed.unsupported": "暂不支持",
 				"managed.noModels": "尚未同步模型目录。完成机构登录后会自动读取，也可使用手动配置补充。",
+				"managed.capabilityFallback": "服务未提供完整的能力元数据，部分模型已使用保守默认值（32768 / 4096 / 仅文本）；请管理员补全并验证模型能力。",
 				"managed.model": "模型",
 				"managed.remove": "删除",
 				"managed.modelID": "模型 ID *",
@@ -230,6 +231,7 @@ window.__ModuleLoader__.load({
 				"managed.decidedByService": "Service default",
 				"managed.unsupported": "Unsupported",
 				"managed.noModels": "No model catalog is available yet. Sign in to discover models or configure them manually.",
+				"managed.capabilityFallback": "The service did not provide complete capability metadata. Some models use conservative defaults (32768 / 4096 / text only); ask the administrator to complete and verify their capabilities.",
 				"managed.model": "Model",
 				"managed.remove": "Remove",
 				"managed.modelID": "Model ID *",
@@ -5066,6 +5068,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			const [busy, setBusy] = (0, react.useState)(false);
 			const [error, setError] = (0, react.useState)("");
 			const [notice, setNotice] = (0, react.useState)("");
+			const [resourceIssues, setResourceIssues] = (0, react.useState)([]);
 			const [addOpen, setAddOpen] = (0, react.useState)(false);
 			const [baseURL, setBaseURL] = (0, react.useState)("");
 			const [detailID, setDetailID] = (0, react.useState)("");
@@ -5103,7 +5106,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 				setStatuses(Object.fromEntries(rows.map(([id]) => [id, service.accountSnapshot(id)])));
 			};
 			const refreshResources = async (id) => {
-				if (service.accountSnapshot(id)?.credentialReady) await service.resources(id);
+				if (service.accountSnapshot(id)?.credentialReady) {
+					const result = await service.resources(id);
+					setResourceIssues(Array.isArray(result?.issues) ? result.issues : []);
+				}
 			};
 			const refresh = async () => {
 				const next = await service.management();
@@ -5779,7 +5785,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 					color: "var(--dsw-alias-state-success-primary, #357a55)",
 					fontSize: 12
 				}
-			}, notice), restartRequired && canRestart && h$2("div", { style: {
+			}, notice), resourceIssues.includes("model_capabilities_conservative") && h$2("p", {
+				role: "status",
+				"data-dsw-oidc-resource-issue": "model_capabilities_conservative",
+				style: {
+					color: "var(--dsw-alias-state-warning-primary, #8a5a00)",
+					fontSize: 12
+				}
+			}, t("managed.capabilityFallback")), restartRequired && canRestart && h$2("div", { style: {
 				display: "flex",
 				justifyContent: "space-between",
 				gap: 12,

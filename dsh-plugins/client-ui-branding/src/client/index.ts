@@ -234,20 +234,32 @@ export function apply(ctx) {
       const targets = (profiles ?? [])
         .filter(profile => typeof profile?.providerID === 'string' && profile.providerID !== ''
           && typeof profile.baseURL === 'string' && profile.baseURL !== '')
-        .map(profile => ({ provider: profile.providerID, url: boundaryURLFromAPIBase(profile.baseURL) }))
+        .map(profile => ({
+          provider: profile.providerID,
+          profileID: profile.id,
+          url: boundaryURLFromAPIBase(profile.baseURL),
+          fallbackModels: (profile.runtime?.models ?? []).map(model => model?.id).filter(id => typeof id === 'string' && id !== ''),
+        }))
         .filter(target => target.url !== null)
-      const key = JSON.stringify(targets.map(target => [target.provider, target.url]))
+      const key = JSON.stringify(targets.map(target => [target.provider, target.url, target.fallbackModels]))
       if (key === boundaryFetchKey) return
       boundaryFetchKey = key
       const fetchGeneration = ++boundaryFetchGeneration
       if (targets.length === 0) { boundary.setCampusModelKeys([]); return }
       const readBoundary = async target => {
+        let validModels = target.fallbackModels
+        try {
+          const resource = await surface.remote.oidcAccounts.resources(target.profileID)
+          if (resource?.ok === true && Array.isArray(resource.value?.models)) {
+            validModels = resource.value.models.map(model => model?.id).filter(id => typeof id === 'string' && id !== '')
+          }
+        } catch { /* keep the reviewed management catalog as the conservative id set */ }
         const controller = new AbortController()
         const timer = setTimeout(() => controller.abort(), 2500)
         try {
           const response = await fetch(target.url, { cache: 'no-store', signal: controller.signal })
           if (!response.ok) return []
-          return campusModelKeysFromBoundary(await response.json(), target.provider)
+          return campusModelKeysFromBoundary(await response.json(), target.provider, validModels)
         } catch {
           return []
         } finally {

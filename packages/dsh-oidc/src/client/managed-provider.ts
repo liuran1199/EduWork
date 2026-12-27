@@ -40,6 +40,7 @@ export function ManagedProviderCard({ t, service, configuration }: any) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [resourceIssues, setResourceIssues] = useState<string[]>([])
   const [addOpen, setAddOpen] = useState(false)
   const [baseURL, setBaseURL] = useState('')
   const [detailID, setDetailID] = useState('')
@@ -60,7 +61,10 @@ export function ManagedProviderCard({ t, service, configuration }: any) {
     setStatuses(Object.fromEntries(rows.map(([id]) => [id, service.accountSnapshot(id)])))
   }
   const refreshResources = async (id: string) => {
-    if (service.accountSnapshot(id)?.credentialReady) await service.resources(id)
+    if (service.accountSnapshot(id)?.credentialReady) {
+      const result = await service.resources(id)
+      setResourceIssues(Array.isArray(result?.issues) ? result.issues : [])
+    }
   }
   const refresh = async () => {
     const next = await service.management()
@@ -268,6 +272,7 @@ export function ManagedProviderCard({ t, service, configuration }: any) {
       : management.mode === 'profile' && h('p', { style: { margin: '8px 0', color: textTertiary, fontSize: 11 } }, t('managed.profileNotice')),
     login.pending && h('p', { role: 'status' }, t('managed.waiting'), ' ', h('button', { type: 'button', style: buttonStyle, onClick: login.cancel }, t('managed.cancelLogin'))),
     error && h('p', { role: 'alert', style: { color: 'var(--dsw-alias-state-error-primary, #a82332)', fontSize: 12 } }, error), notice && h('p', { role: 'status', style: { color: 'var(--dsw-alias-state-success-primary, #357a55)', fontSize: 12 } }, notice),
+    resourceIssues.includes('model_capabilities_conservative') && h('p', { role: 'status', 'data-dsw-oidc-resource-issue': 'model_capabilities_conservative', style: { color: 'var(--dsw-alias-state-warning-primary, #8a5a00)', fontSize: 12 } }, t('managed.capabilityFallback')),
     restartRequired && canRestart && h('div', { style: { display: 'flex', justifyContent: 'space-between', gap: 12, margin: '10px 0', padding: 11, border: `1px solid ${border}`, borderRadius: 10 } }, h('span', { style: { color: textSecondary, fontSize: 12 } }, t('managed.restartNotice')), h('button', { type: 'button', disabled: busy, style: primaryStyle, onClick: () => run(service.restart) }, t('managed.restart'))),
     providerCards, addDialog, detailDialog)
 }
