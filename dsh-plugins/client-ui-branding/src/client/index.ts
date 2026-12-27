@@ -230,16 +230,34 @@ export function apply(ctx) {
     let refreshGeneration = 0
     let boundaryFetchKey = ''
     let boundaryFetchGeneration = 0
+    const directoryModelIDs = providerID => {
+      const ids = new Set()
+      try {
+        for (const sessionID of ctx.sessions.list.getSnapshot().ids ?? []) {
+          try {
+            for (const group of surface.modelDirectories.directoryFor(sessionID).store.getSnapshot()?.groups ?? []) {
+              if (group?.id !== providerID) continue
+              for (const model of group.models ?? []) if (typeof model?.id === 'string' && model.id !== '') ids.add(model.id)
+            }
+          } catch { /* a session can disappear while being enumerated */ }
+        }
+      } catch { /* fall back to the management catalog below */ }
+      return [...ids]
+    }
     const refreshGatewayBoundaries = (profiles) => {
       const targets = (profiles ?? [])
         .filter(profile => typeof profile?.providerID === 'string' && profile.providerID !== ''
           && typeof profile.baseURL === 'string' && profile.baseURL !== '')
-        .map(profile => ({
-          provider: profile.providerID,
-          profileID: profile.id,
-          url: boundaryURLFromAPIBase(profile.baseURL),
-          fallbackModels: (profile.runtime?.models ?? []).map(model => model?.id).filter(id => typeof id === 'string' && id !== ''),
-        }))
+        .map(profile => {
+          const ids = new Set((profile.runtime?.models ?? []).map(model => model?.id).filter(id => typeof id === 'string' && id !== ''))
+          for (const id of directoryModelIDs(profile.providerID)) ids.add(id)
+          return {
+            provider: profile.providerID,
+            profileID: profile.id,
+            url: boundaryURLFromAPIBase(profile.baseURL),
+            fallbackModels: [...ids],
+          }
+        })
         .filter(target => target.url !== null)
       const key = JSON.stringify(targets.map(target => [target.provider, target.url, target.fallbackModels]))
       if (key === boundaryFetchKey) return
