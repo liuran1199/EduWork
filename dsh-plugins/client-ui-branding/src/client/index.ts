@@ -247,13 +247,11 @@ export function apply(ctx) {
       const fetchGeneration = ++boundaryFetchGeneration
       if (targets.length === 0) { boundary.setCampusModelKeys([]); return }
       const readBoundary = async target => {
-        let validModels = target.fallbackModels
-        try {
-          const resource = await surface.remote.oidcAccounts.resources(target.profileID)
-          if (resource?.ok === true && Array.isArray(resource.value?.models)) {
-            validModels = resource.value.models.map(model => model?.id).filter(id => typeof id === 'string' && id !== '')
-          }
-        } catch { /* keep the reviewed management catalog as the conservative id set */ }
+        // Each refresh already re-reads management(); its runtime.models is the
+        // authoritative valid-id set. Do not await an extra resources RPC here:
+        // that call can return an empty/short-lived catalog and would silently
+        // erase the ids that management just provided.
+        const validModels = target.fallbackModels
         const controller = new AbortController()
         const timer = setTimeout(() => controller.abort(), 2500)
         try {
