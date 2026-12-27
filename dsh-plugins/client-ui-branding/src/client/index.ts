@@ -299,6 +299,24 @@ export function apply(ctx) {
         })
     }
     surface.effect(() => described.subscribe(refreshProviderSources), 'jdwork: model-safety settings')
+    const refreshAfterAuth = () => {
+      // The first refresh can run before credentials/resources are ready. The
+      // system catalog then has no id for a newly-published model, so its
+      // explicit dataBoundary must not be trusted yet. Retry after sign-in and
+      // after startup so the validated (not guessed) id set is current.
+      boundaryFetchKey = ''
+      refreshProviderSources()
+    }
+    if (typeof surface.remote.$on === 'function') {
+      surface.effect(() => surface.remote.$on('credentials/reference-updated', refreshAfterAuth), 'jdwork: model-safety credentials')
+    }
+    if (typeof surface.on === 'function') {
+      surface.effect(() => surface.on('connection/reset', refreshAfterAuth), 'jdwork: model-safety connection')
+    }
+    surface.effect(() => {
+      const timers = [1500, 4000, 8000, 15000].map(delay => setTimeout(refreshAfterAuth, delay))
+      return () => { for (const timer of timers) clearTimeout(timer) }
+    }, 'jdwork: model-safety boundary retry')
     refreshProviderSources()
     surface.slots.inject('shell.overlay', () => surface.slots.register({
       name: 'shell.overlay', id: 'jdwork-model-safety-banner', order: 50,

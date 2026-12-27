@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-27T02:09:45.071Z",
-  "fileSetSHA256": "a3d75d6df46e9a8c6645c9febeb4da3101e31ba601e255d51acff26c064f6cab",
+  "createdAt": "2026-12-27T02:47:39.861Z",
+  "fileSetSHA256": "283a10e0b2a8040e75c6b97f0f03150929c40cf340ef2ef0c9db14418b603931",
   "files": [
     {
       "path": ".gitattributes",
@@ -2857,7 +2857,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-branding/src/client/index.ts",
-      "sha256": "0cf9b94fcc1a1c646bb5a1e41fc3617aa02441a0d030f8e53caf0b78a16f5eba"
+      "sha256": "74fa78383e7b56e9ee4595ffddcab237d0059adff53aed5807f7c079c8ae27ea"
     },
     {
       "path": "dsh-plugins/client-ui-branding/src/client/model-safety-notice.ts",
@@ -5586,18 +5586,6 @@
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/media/bgm/digital-pulse.mp3",
       "sha256": "11092a835a3ed003346bf123b9545c82dbcf1a6a62089bfd9e941a2ed488e506"
-    },
-    {
-      "path": "packages/dsh-knowledge-studio/packages/artifact-services/media/bgm/quiet-explanation.mp3",
-      "sha256": "0d4c60e3c80a360d76faa4cccd7c3d53b1598447ec6eaf47b2015bc8a33d1c85"
-    },
-    {
-      "path": "packages/dsh-knowledge-studio/packages/artifact-services/media/bgm/reading-room.mp3",
-      "sha256": "5a53742ec1d218f90593bf5e23daaa67f9acc8757985cca5aa829d7f0309ce6f"
-    },
-    {
-      "path": "packages/dsh-knowledge-studio/packages/artifact-services/media/bgm/steady-story.mp3",
-      "sha256": "3a10a6042961196f0e93b7bfbcb60da9e7031c953021f57c812a1a0bba984f28"
     },
     {
       "path": "packages/dsh-knowledge-studio/packages/artifact-services/media/bgm/warm-campus.mp3",
@@ -9748,10 +9736,6 @@
       "sha256": "c888de79350529124e798865c356212494a67ddf8af98dd9768c45e1225e2b13"
     },
     {
-      "path": "packages/dsh-verymath/skills/AI4Math-Evolving/skills/openevolve-experiment-workflow/examples/admm-adaptive-rho-session/slides/admm-rho-evolve-ppt.pptx",
-      "sha256": "34dc080bad768ec8de8c16f5cced67427048ca5417bd94daa6af72510feb106a"
-    },
-    {
       "path": "packages/dsh-verymath/skills/AI4Math-Evolving/skills/openevolve-experiment-workflow/examples/mathematical_evolution.py",
       "sha256": "75c50c13ef1a6687b5a0cd6d5050b5e78590d0dc7bbe7d6a6d848ae6ef2bfd91"
     },
@@ -11216,16 +11200,8 @@
       "sha256": "36771bc1996fb035c296198980561e47b24c6bedcd8335ff406a9012bba861b7"
     },
     {
-      "path": "packages/dsh-verymath/skills/AI4Math-Paper-Reading/skills/paper-to-skill/examples/auto_research_trial/seed_papers/2510.08929v1/paper.pdf",
-      "sha256": "89f70dc2fd60ff7895a219d6b4cf4f07e97c9a445b9513c632899abd5e603d72"
-    },
-    {
       "path": "packages/dsh-verymath/skills/AI4Math-Paper-Reading/skills/paper-to-skill/examples/auto_research_trial/seed_papers/2602.05174v1/paper.md",
       "sha256": "9f060806ff88beed72d7534eb3af491e371f4187222a757e774711ffcb9e04a2"
-    },
-    {
-      "path": "packages/dsh-verymath/skills/AI4Math-Paper-Reading/skills/paper-to-skill/examples/auto_research_trial/seed_papers/2602.05174v1/paper.pdf",
-      "sha256": "aa126095b33beea36f6bda29a9e8bd240e53a8b4fbadc4840f6364918d3d40bd"
     },
     {
       "path": "packages/dsh-verymath/skills/AI4Math-Paper-Reading/skills/paper-to-skill/examples/auto_research_trial/synthesized_skills/domain_method_map.yaml",
@@ -16718,10 +16694,6 @@
     {
       "path": "packages/dsh-verymath/skills/AI4Math-Sagemath-skill/sagemath-skill/references/api/games/search.txt",
       "sha256": "364ee61d6a57ebb31bceaeed7e7d53dee6079653a65b8a340d36b1520a805295"
-    },
-    {
-      "path": "packages/dsh-verymath/skills/AI4Math-Sagemath-skill/sagemath-skill/references/api/genindex-all.txt",
-      "sha256": "a034d19233a55258797efbaec9123cf35a1ec3c66cc25270adb66779b6ef8097"
     },
     {
       "path": "packages/dsh-verymath/skills/AI4Math-Sagemath-skill/sagemath-skill/references/api/graphs/combinat/designs/incidence_structures.txt",
