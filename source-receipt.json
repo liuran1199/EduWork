@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-27T09:00:21.720Z",
-  "fileSetSHA256": "87c537a12c50f37a65d700401e5ae025cf8924c06fc1980647b2e3c9183131bf",
+  "createdAt": "2026-12-27T09:58:41.404Z",
+  "fileSetSHA256": "df54891cc6e9262539041b4d9d046a00beb9f352ffc2f7fa45b9ca32b9381065",
   "files": [
     {
       "path": ".gitattributes",
@@ -197,7 +197,7 @@
     },
     {
       "path": "config/appimage.lock.json",
-      "sha256": "4ab6b277048b8234ab1853e78e7b6cc4d09157d5f0109c3c8789e6cccf428e54"
+      "sha256": "d6fe0c133018ac65bac203d44a7ee9eb61f5e03573d9ec4ade78fd287d62df17"
     },
     {
       "path": "config/assembly.eduwork.json",
@@ -897,7 +897,7 @@
     },
     {
       "path": "dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json",
-      "sha256": "1d89fc2042a0847197b9d04460f2002cd20c7cb4c0235b4d5adb06fcc9b07618"
+      "sha256": "f6f0f59714f5aa244cdfef0916955cee881a32559a6bb8f1068583a7095ab762"
     },
     {
       "path": "dsh-desktop/internal/productruntime/builtin/python-runtime-manifest.json",
@@ -1105,7 +1105,7 @@
     },
     {
       "path": "dsh-electron/scripts/assemble-linux.mjs",
-      "sha256": "7b45f2c85599717ddb37f995b6ceb26fd97b249419a9d5dd7d2a8b856062fc87"
+      "sha256": "ba5750c6aa2d1368729076dcd2dbbddf2f805bfcce465c63689966a2b35c63df"
     },
     {
       "path": "dsh-electron/scripts/assemble-macos.mjs",
@@ -2085,7 +2085,7 @@
     },
     {
       "path": "dsh-host/test/publisher-bootstrap.test.mjs",
-      "sha256": "223e712e41b953e5143898c5cf6ae6f130d668492ea2b5265044f5538ceef9ec"
+      "sha256": "326f7d1f41461d972aade54329db1d496f573c44bcaa25bc85bbdef64dfb903e"
     },
     {
       "path": "dsh-host/test/quit-inspection.test.mjs",
@@ -25129,7 +25129,7 @@
     },
     {
       "path": "scripts/ci-eduwork-linux-release.mjs",
-      "sha256": "f0eb1924c29c4ebcf8ce58901b17dea0eea8cd12e000be027d31e258e05673aa"
+      "sha256": "5dba62a517c882595fd67c01cf858432c6e10825a12222f45bdcee30a3e88266"
     },
     {
       "path": "scripts/ci-eduwork-macos-release.mjs",
@@ -25368,8 +25368,12 @@
       "sha256": "1c77168ed7abe7465f05c0e5d65f53f09a30decd0e4bb4147555577e06809cef"
     },
     {
+      "path": "scripts/lib/linux-architecture.mjs",
+      "sha256": "b5268a549606dc027baf18fab15eb8fdb5493aedaddbddceafb874f73e2fe964"
+    },
+    {
       "path": "scripts/lib/linux-stages.mjs",
-      "sha256": "1fd1c1bf7e18edd99f73cf9b0e8aacf18bfcae2a29b801a9bc6e89dd4f5e781a"
+      "sha256": "b59d047a885055daa3749fa7b46ffc69eb95b3ab81e44bd19bc58efdc3837d6e"
     },
     {
       "path": "scripts/lib/local-install.mjs",
@@ -25413,7 +25417,7 @@
     },
     {
       "path": "scripts/lib/runtime-file-policy.mjs",
-      "sha256": "546cd9697644c792b19afa9d0c450e42c2549f09c946d50ea39bd83be16b585c"
+      "sha256": "fa03a081512e73d3f2c72fad15798dddfe223cb539579c75591d0b24e6ded86a"
     },
     {
       "path": "scripts/lib/stage-runner.mjs",
@@ -25569,7 +25573,7 @@
     },
     {
       "path": "scripts/package-linux-appimage.mjs",
-      "sha256": "8eac99b6dbd470bc07889563d48a520926d3f3df79883e171186f109bb856b15"
+      "sha256": "f75b492be8848f9ba41ad60ece4ed3355154ccec08b2e1b66102b80254bc1b8e"
     },
     {
       "path": "scripts/package-macos-external-config.mjs",
@@ -25717,7 +25721,7 @@
     },
     {
       "path": "scripts/prepare-linux-release-inputs.mjs",
-      "sha256": "534c5931ccae19a2b70a9111ea6dfdc4ce65217838f8859e696ebca377700a0d"
+      "sha256": "d014d0ce3f21b82c4acf7f86b84c715ff38aecc7f4c981b4c149b24e40ba95c8"
     },
     {
       "path": "scripts/prepare-macos-dmg.mjs",
@@ -25737,7 +25741,7 @@
     },
     {
       "path": "scripts/prepare-pinned-dsh-product.mjs",
-      "sha256": "802a021f46e6bd10300064a2f464a7f171ab08468e32a7e73edb52f065713b62"
+      "sha256": "59cdfa8c27b0083695c300550cbbc45046347b1162e402ba14c24839e0c1e3e3"
     },
     {
       "path": "scripts/prepare-windows-portable-extractor.ps1",
@@ -26141,7 +26145,7 @@
     },
     {
       "path": "tests/linux-appimage.test.mjs",
-      "sha256": "ca9583f0df7a1aaad08e209b3262bcc78897c7c8bef9eb3a82ac2b3e3c28d6fe"
+      "sha256": "ca71de6749eb7878f4191601eb13dcbff491bab2d129b626a20ddb92777d18e4"
     },
     {
       "path": "tests/linux-launcher.test.mjs",
@@ -26205,7 +26209,7 @@
     },
     {
       "path": "tests/runtime-file-policy.test.mjs",
-      "sha256": "bd37b0eaa84f1096a6695e9b39b31334255018541dd47230ad1b190049871fc8"
+      "sha256": "bfa4ef7a0021824bd764a5fb2de0756871412cba64c0dfeb71653e9eee36c931"
     },
     {
       "path": "tests/settings-theme-browser.mjs",

@@ -1,4 +1,4 @@
-// Linux x64 AppImage stages for isolated builds and optional public releases.
+// Native Linux AppImage stages for isolated builds and optional public releases.
 import { join } from 'node:path'
 import { ensureDir, readJSON, sha256File, writeJSON } from './build-util.mjs'
 import { stage } from './stage-runner.mjs'
@@ -6,13 +6,15 @@ import { assembleLinux } from '../../dsh-electron/scripts/assemble-linux.mjs'
 import { packageLinuxAppImage } from '../package-linux-appimage.mjs'
 import { prepareLinuxReleaseInputs } from '../prepare-linux-release-inputs.mjs'
 import { acceptLinuxAppImage, assertLinuxAcceptance } from '../accept-linux-appimage.mjs'
+import { linuxArchitecture } from './linux-architecture.mjs'
 
 export function linuxStages({ coreRoot, receiptBase }) {
+  const target = linuxArchitecture(receiptBase.arch)
   return [
     stage({
-      name: 'native-inputs', description: 'Linux x64 Node runtime', outputs: ['inputs'],
+      name: 'native-inputs', description: `Linux ${target.arch} Node runtime`, outputs: ['inputs'],
       inputs: async () => ({ node: await sha256File(join(coreRoot, 'dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json')) }),
-      run: async workspace => { await prepareLinuxReleaseInputs({ output: workspace.resolvePath('inputs') }) },
+      run: async workspace => { await prepareLinuxReleaseInputs({ output: workspace.resolvePath('inputs'), arch: target.arch }) },
     }),
     stage({
       name: 'desktop', description: 'Linux Electron candidate and AppImage',
@@ -20,8 +22,8 @@ export function linuxStages({ coreRoot, receiptBase }) {
       run: async workspace => {
         const inputs = await readJSON(workspace.resolvePath('inputs/inputs.json'))
         const candidate = workspace.resolvePath('desktop/candidate')
-        await assembleLinux({ releaseChecks: Boolean(receiptBase.releaseNotes), product: workspace.resolvePath('product'), shellBuild: workspace.resolvePath('shell'), electronRuntime: workspace.resolvePath('electron/runtime'), output: candidate, version: workspace.parameters.version, node: inputs.node })
-        const packaged = await packageLinuxAppImage({ candidate, output: workspace.resolvePath(`desktop/${workspace.parameters.edition}-${workspace.parameters.version}-linux-x86_64.AppImage`), cacheRoot: workspace.parameters.cacheRoot, stagingRoot: workspace.resolvePath('appimage-staging') })
+        await assembleLinux({ releaseChecks: Boolean(receiptBase.releaseNotes), product: workspace.resolvePath('product'), shellBuild: workspace.resolvePath('shell'), electronRuntime: workspace.resolvePath('electron/runtime'), output: candidate, version: workspace.parameters.version, node: inputs.node, arch: target.arch })
+        const packaged = await packageLinuxAppImage({ candidate, output: workspace.resolvePath(`desktop/${workspace.parameters.edition}-${workspace.parameters.version}-linux-${target.artifactArch}.AppImage`), cacheRoot: workspace.parameters.cacheRoot, stagingRoot: workspace.resolvePath('appimage-staging'), arch: target.arch })
         await writeJSON(workspace.resolvePath('desktop/package.json'), packaged)
       },
     }),
@@ -62,7 +64,7 @@ export function linuxStages({ coreRoot, receiptBase }) {
             throw Error('Linux candidate has unexpected update or DSH identity')
           await copyFile(join(coreRoot, receiptBase.releaseNotes.file), join(publish, 'RELEASE-NOTES.md'))
         }
-        await writeJSON(join(publish, 'release-receipt.json'), { ...receiptBase, passed: true, checks: { appimage: 'passed', linuxStartup: 'passed' }, acceptance, asset: { name: packaged.output.split(/[\\/]/).at(-1), bytes: packaged.bytes, sha256: packaged.sha256 }, automaticUpdates: false, softwareAutoUpdate: false, platform: 'linux-x86_64', productName: release.productName })
+        await writeJSON(join(publish, 'release-receipt.json'), { ...receiptBase, passed: true, checks: { appimage: 'passed', linuxStartup: 'passed' }, acceptance, asset: { name: packaged.output.split(/[\\/]/).at(-1), bytes: packaged.bytes, sha256: packaged.sha256 }, automaticUpdates: false, softwareAutoUpdate: false, arch: target.arch, platform: target.receiptPlatform, productName: release.productName })
       },
     }),
   ]

@@ -105,7 +105,7 @@ assert.equal(policy.schemaVersion,1)
 assert.ok(['user','publisher'].includes(policy.ownership),'Unknown configuration ownership')
 if(policy.ownership==='publisher'){
   if(!values['publisher-descriptors']) throw Error('Publisher Alpha needs explicit compatible configuration descriptors')
-  for(const name of ['publisher-bootstrap.json','publisher-bootstrap.darwin.json'])
+  for(const name of ['publisher-bootstrap.json','publisher-bootstrap.darwin.json','publisher-bootstrap.linux.json'])
     await cp(join(resolve(values['publisher-descriptors']),name),join(resources,name))
 }
 function noCredentials(value){if(!value||typeof value!=='object')return;for(const[key,item]of Object.entries(value)){
@@ -119,7 +119,7 @@ const body=documentConfiguration(JSON.stringify(configuration,null,2)+'\n')
 parseUserConfig(join(resources,'eduwork.jsonc'),body)
 await writeFile(join(resources,'eduwork.jsonc'),body)
 // Preserve trusted publisher sources for both software and signed configuration.
-for(const platform of ['win32','darwin']) await readPublisherBootstrap({ownership:policy.ownership,product,platform})
+for(const platform of ['win32','darwin','linux']) await readPublisherBootstrap({ownership:policy.ownership,product,platform})
 identity.localPlugins={};identity.managedPackages={}
 for(const name of pluginNames) identity.localPlugins[name]={version:(await read(join(product,'d/node_modules',name,'package.json'))).version,source:true}
 for(const name of generic.packages) identity.managedPackages[name]={version:(await read(join(product,'d/node_modules',name,'package.json'))).version,source:identity.sourcePackages.includes(name)}

@@ -66,13 +66,21 @@ test('platform descriptors isolate update sources and invalid overrides never fa
   const mac = { ...f.descriptor, contentUpdates: { ...f.descriptor.contentUpdates, baseURL: 'https://updates.example.test/macos' } }
   const override = join(dirname(f.descriptorPath), 'publisher-bootstrap.darwin.json')
   await save(override, mac)
+  const linux = { ...f.descriptor, updates: { provider: 'disabled' }, contentUpdates: { ...f.descriptor.contentUpdates, baseURL: 'https://updates.example.test/linux' } }
+  const linuxOverride = join(dirname(f.descriptorPath), 'publisher-bootstrap.linux.json')
+  await save(linuxOverride, linux)
   const win = await readPublisherBootstrap({ ...f.options, platform: 'win32' })
   const darwin = await readPublisherBootstrap({ ...f.options, platform: 'darwin' })
+  const linuxRead = await readPublisherBootstrap({ ...f.options, platform: 'linux' })
   assert.equal(win.contentUpdates.baseURL, f.descriptor.contentUpdates.baseURL)
   assert.equal(darwin.contentUpdates.baseURL, mac.contentUpdates.baseURL)
+  assert.equal(linuxRead.contentUpdates.baseURL, linux.contentUpdates.baseURL)
+  assert.deepEqual(linuxRead.updates, { provider: 'disabled' })
   assert.equal(await readPublisherBootstrap({ ...f.options, ownership: 'user', platform: 'darwin' }), null)
   await save(override, { ...mac, organizations: [{ id: 'forbidden' }] })
   await assert.rejects(readPublisherBootstrap({ ...f.options, platform: 'darwin' }), /只能包含更新渠道/)
+  await save(linuxOverride, { ...linux, updates: { provider: 'static', manifestURL: 'https://example.test/latest-windows-amd64.json', defaultPolicy: 'development' } })
+  await assert.rejects(readPublisherBootstrap({ ...f.options, platform: 'linux' }), /默认渠道/)
   await assert.rejects(readPublisherBootstrap({ ...f.options, platform: '../outside' }), /不支持/)
 })
 
