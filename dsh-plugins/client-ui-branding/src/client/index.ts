@@ -220,7 +220,7 @@ export function apply(ctx) {
   // JDwork: 用户自行配置的 API 以 Base URL 的域名判断：cppu.edu.cn 及其
   // 子域是校内，其余（含本机/局域网）都是校外。OIDC 网关的上游客户端看不到，
   // 在后台给出边界标记前保守按校外处理。提示不可关闭。
-  ctx.inject(['modelDirectories', 'remote.llm', 'remote.oidcAccounts'], (surface) => {
+  ctx.inject(['modelDirectories', 'remote', 'remote.llm', 'remote.oidcAccounts'], (surface) => {
     const boundary = createModelBoundary({
       sessions: ctx.sessions,
       modelDirectories: surface.modelDirectories,
