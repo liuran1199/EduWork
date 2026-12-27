@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-26T10:26:06.954Z",
-  "fileSetSHA256": "ff4ae2ab5b23835a242f52165a851500e0cf339af5b9aaa7663c323f054a7aef",
+  "createdAt": "2026-12-27T01:20:58.580Z",
+  "fileSetSHA256": "14185791584eb1640e13fe00673c527ff0ec5077119425a0589493e6fd4f71c0",
   "files": [
     {
       "path": ".gitattributes",
@@ -25077,7 +25077,7 @@
     },
     {
       "path": "scripts/assemble-pinned-dsh-source-product.mjs",
-      "sha256": "b47aa9b8ae6d7b9ce3c9f08132402b8d0f9490bdea984b0787cf6f528a560379"
+      "sha256": "d1a080ea0caf18307af6fd08a7557236f724a451de79e9c1a8ab0974462bd4db"
     },
     {
       "path": "scripts/assemble-windows-installed-candidate.mjs",
@@ -25237,7 +25237,7 @@
     },
     {
       "path": "scripts/dsh030/desktop-payload.mjs",
-      "sha256": "a0834735c924315928eb8a991f64a32aaed4849568dca9eb126c573196c2243c"
+      "sha256": "76d421b2f414c8a2f98349c64f84e0e513b72abb5ff87807aa94b065e43626b7"
     },
     {
       "path": "scripts/dsh030/desktop-smoke.mjs",
@@ -25512,6 +25512,30 @@
       "sha256": "a084e3279eaa35c29a03cfb71408fa4d8e2b959dbe44a4396872a3eaf4c4e62a"
     },
     {
+      "path": "scripts/oidc-edu-category-runtime/account-context.js",
+      "sha256": "d162a5bd3b8e216d2fcae174e0428fd208cdbf04a35c9b0fee59803fa36da680"
+    },
+    {
+      "path": "scripts/oidc-edu-category-runtime/client.js",
+      "sha256": "3f1b9be42ce49d2393ce84541fa73ff293828e29e8e842cd5c61ef165bb3d002"
+    },
+    {
+      "path": "scripts/oidc-edu-category-runtime/index.js",
+      "sha256": "d6a688ffbd6d71d59d0e5e458d8681db7eaf77c64b67e996dbae519c97f06e10"
+    },
+    {
+      "path": "scripts/oidc-edu-category-runtime/oidc-llm-protocol.js",
+      "sha256": "3e2b0b9e5a65e6c6c844e71ebdf5dcae698208a36527fc3ea551d918fbe2330a"
+    },
+    {
+      "path": "scripts/oidc-edu-category-runtime/oidc.js",
+      "sha256": "6f3bca35a21212c37c72a7daf041336f983fe0389ec7405574e98448f3f7c534"
+    },
+    {
+      "path": "scripts/oidc-edu-category-runtime/typert-schemas.js",
+      "sha256": "d39292971f794ae89c188bf5f2b88ec3bde8344517f770f4027c8ea92d8103bd"
+    },
+    {
       "path": "scripts/omit-runtime-packages.mjs",
       "sha256": "f77c8166dfc70dfcd711f10ff80a15f0fc45cf055ab249a7c15101a4ce9f2584"
     },
@@ -25586,6 +25610,10 @@
     {
       "path": "scripts/patch-entry-customization-runtime.mjs",
       "sha256": "01c2f0d81e431f2c88070c8810308e059522f9c287c770951b153c54dc1dc80b"
+    },
+    {
+      "path": "scripts/patch-oidc-edu-category-runtime.mjs",
+      "sha256": "55198a76a7658d4e52e624137f3ce88f24680aa877a463641ed25092fd4b2957"
     },
     {
       "path": "scripts/patch-oidc-image-budget-runtime.mjs",

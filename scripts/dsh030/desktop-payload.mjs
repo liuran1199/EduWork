@@ -7,6 +7,7 @@ import { permissionIconsPatch } from '../patch-permission-icons-runtime.mjs'
 import { remotionBundlerPatch } from '../patch-remotion-bundler-runtime.mjs'
 import { remotionRendererPatch } from '../patch-remotion-renderer-runtime.mjs'
 import { oidcImageBudgetPatchReceipts } from '../patch-oidc-image-budget-runtime.mjs'
+import { oidcEduCategoryPatchReceipts } from '../patch-oidc-edu-category-runtime.mjs'
 import { writeJSON } from '../lib/build-util.mjs'
 import { candidate, verifyRuntime } from './check.mjs'
 import { digest, expectedWindowsPlugins, verifyDevelopmentRenderer } from './product-inputs.mjs'
@@ -37,6 +38,7 @@ export async function verifyDesktopPatches(modules, identity) {
     { ...chatUserContentPatch, afterSHA256: '2d932a046cdffa9294c1f74a17d3ecd2a5469ee35c940bb69ab612513706ce52' },
     { ...permissionIconsPatch, afterSHA256: '0da496fc4418e753ea80ec727804c334f26ab638be2a6cbc5f61d7c5a6c14129' },
     ...oidcImageBudgetPatchReceipts,
+    ...oidcEduCategoryPatchReceipts,
   ]
   assert.deepEqual(receipts.slice(split), expected, 'Unexpected desktop patch receipt')
   for (const patch of expected) {

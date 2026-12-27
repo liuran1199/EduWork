@@ -14,6 +14,7 @@ import { patchRemotionBundlerRuntime } from './patch-remotion-bundler-runtime.mj
 import { patchPermissionIconsRuntime } from './patch-permission-icons-runtime.mjs'
 import { patchChatUserContentRuntime } from './patch-chat-user-content-runtime.mjs'
 import { patchOidcImageBudgetRuntime } from './patch-oidc-image-budget-runtime.mjs'
+import { patchOidcEduCategoryRuntime } from './patch-oidc-edu-category-runtime.mjs'
 import { verifyRuntime } from './dsh030/check.mjs'
 import { copyPlugins } from './dsh030/prepare-product.mjs'
 import { adaptPrivateManifest, checkDevelopmentPlugins, installExtras, prepareDevelopmentRenderer, verifyInstalledPlugins } from './dsh030/product-inputs.mjs'
@@ -62,6 +63,7 @@ const modules = join(paths.output, 'd/node_modules')
 const extraRuntimePackages = await installExtras(join(paths.output, 'd'))
 const omittedPackages = await copyPlugins(paths.dependencies, modules, externalPackages, { omitUnused: true })
 const oidcImageBudgetPatches = await patchOidcImageBudgetRuntime(modules)
+const oidcEduCategoryPatches = await patchOidcEduCategoryRuntime(modules)
 // The DSH0.3-compatible OIDC bytes are now the product's reviewed plugin
 // content. Record their hashes so the later published-input verification sees
 // the exact patched bytes instead of the stale pre-patch npm inventory.
@@ -73,6 +75,7 @@ const runtimePatches = [
   await patchChatUserContentRuntime(modules),
   await patchPermissionIconsRuntime(modules),
   ...oidcImageBudgetPatches,
+  ...oidcEduCategoryPatches,
 ]
 const exists = async path => access(path).then(() => true, () => false)
 // Published packages were copied from the locked npm dependencies above.
