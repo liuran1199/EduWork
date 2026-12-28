@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-28T02:36:02.032Z",
-  "fileSetSHA256": "814872a9a07eaefd10f8043b26241a2fe96d03d80030e2cd016b0ac06fd011ee",
+  "createdAt": "2026-12-28T06:36:40.063Z",
+  "fileSetSHA256": "288946ded230d68c3af847ea196c776b8cd18c64f18478ea6c801606014c4083",
   "files": [
     {
       "path": ".gitattributes",
@@ -1957,7 +1957,7 @@
     },
     {
       "path": "dsh-host/publisher-bootstrap.mjs",
-      "sha256": "1a6ebb87c5a0955d36877e76a787a64440af053d920fbafe9de166d4c9ff5a04"
+      "sha256": "a617aa6c8ccd0cbbefa1e7bb2cb3147bd02a9bbcff07555e0ac158042fb497e6"
     },
     {
       "path": "dsh-host/quit-inspection.mjs",
@@ -2085,7 +2085,7 @@
     },
     {
       "path": "dsh-host/test/publisher-bootstrap.test.mjs",
-      "sha256": "326f7d1f41461d972aade54329db1d496f573c44bcaa25bc85bbdef64dfb903e"
+      "sha256": "c13f9b921b8ad93676719c0b7a23db1dcfc7a1be4985a0f60b5f9b0f4574f161"
     },
     {
       "path": "dsh-host/test/quit-inspection.test.mjs",

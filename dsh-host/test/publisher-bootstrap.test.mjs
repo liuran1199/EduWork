@@ -27,7 +27,7 @@ async function fixture(t, platform = 'win32') {
   const seedPath = join(paths.product, 'resources/desktop/eduwork.jsonc')
   await save(descriptorPath, descriptor)
   await save(seedPath, { schemaVersion: 1, product: { name: 'Example' }, organizations: [], features: { maxConcurrentRequests: 3 } })
-  const options = { ownership: 'publisher', product: paths.product, distribution: 'example', version, configPath: paths.config, dataRoot: paths.updateDataRoot }
+  const options = { ownership: 'publisher', product: paths.product, distribution: 'example', version, configPath: paths.config, dataRoot: paths.updateDataRoot, platform }
   const responses = new Map(), requests = []
   const fetchImpl = async url => { requests.push(url); return new Response(responses.get(url) ?? '', { status: responses.has(url) ? 200 : 503 }) }
   const open = async () => {
