@@ -2,7 +2,7 @@
 // The installed tree keeps the candidate's layout so the desktop paths remain
 // under the invoking user's XDG configuration directory, not in /opt.
 import { createHash } from 'node:crypto'
-import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import {
@@ -88,7 +88,12 @@ export async function packageLinuxDeb({
     await ensureDir(desktopDir)
     await ensureDir(iconDir)
     await ensureDir(docDir)
-    await symlink(`${installRoot}/eduwork`, join(binDir, packageName))
+    // The launcher finds its sibling eduwork.bin via $0. A /usr/bin symlink
+    // would make $0 /usr/bin/<name> and look for a nonexistent binary there,
+    // so use a tiny wrapper that execs the launcher by its installed path.
+    const cli = join(binDir, packageName)
+    await writeText(cli, `#!/bin/sh\nexec ${installRoot}/eduwork "$@"\n`)
+    await chmod(cli, 0o755)
     await copyFileTo(join(candidate, 'resources/brand/icon-256.png'), join(iconDir, `${iconName}.png`))
     await copyFileTo(join(candidate, 'README.txt'), join(docDir, 'README.txt'))
     const productName = desktopText(release.productName, release.distribution)
