@@ -4,6 +4,13 @@ import { dirname, join } from 'node:path'
 
 // The app bundle is a read-only template. Never replace a user's active config
 // or example files when the application is upgraded.
+export function needsUserConfigInitialization({ platform = process.platform, configurationOwnership, dataLayout } = {}) {
+  // Linux uses a per-user configuration even for publisher-owned editions
+  // (their Windows portable layout is already seeded in the program directory).
+  if (platform === 'linux') return true
+  return configurationOwnership === 'user' && (platform === 'darwin' || dataLayout === 'installed')
+}
+
 export async function initializeUserConfig({ product, config }) {
   const source = join(product, 'resources/desktop')
   await mkdir(dirname(config), { recursive: true })

@@ -33,7 +33,7 @@ import { withMigrationProgress } from './first-run-progress.mjs'
 import { portableMigrationEnabled, portableRedirectGate, handlePortableRedirect, portableRedirectDialogs } from './portable-migrated-redirect.mjs'
 import { refreshPortableShortcuts } from './portable-import-shortcuts.mjs'
 import { portableSourceSuggestion } from './portable-source-hint.mjs'
-import { initializeUserConfig } from './initialize-user-config.mjs'
+import { initializeUserConfig, needsUserConfigInitialization } from './initialize-user-config.mjs'
 import { readMigrationLaunch, importLegacyData, writeMigrationHealth } from './legacy-migration.mjs'
 import { startupLaunchMessage } from './startup-presentation.mjs'
 import { startPortableUpdates, portableStartupUpdateConfiguration, resolveUpdateConfiguration } from './portable-updates.mjs'
@@ -403,7 +403,7 @@ async function prepareDesktop() {
   check()
   // Portable Windows keeps its editable config inside the program directory;
   // Linux, macOS and the installed layout need the user copy seeded before first use.
-  if (settings.configurationOwnership === 'user' && (process.platform === 'darwin' || process.platform === 'linux' || settings.dataLayout === 'installed'))
+  if (needsUserConfigInitialization({ platform: process.platform, configurationOwnership: settings.configurationOwnership, dataLayout: settings.dataLayout }))
     await initializeUserConfig({ product: paths.product, config: paths.config })
   if (isDsh030Development(identity)) {
     void warmStartupFiles({ product: paths.product, userData: paths.userData, version: identity.version,

@@ -3,7 +3,16 @@ import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { initializeUserConfig } from '../src/initialize-user-config.mjs'
+import { initializeUserConfig, needsUserConfigInitialization } from '../src/initialize-user-config.mjs'
+
+test('Linux seeds the per-user configuration for publisher-owned editions too', () => {
+  assert.equal(needsUserConfigInitialization({ platform: 'linux', configurationOwnership: 'publisher', dataLayout: 'portable' }), true)
+  assert.equal(needsUserConfigInitialization({ platform: 'linux', configurationOwnership: 'user', dataLayout: 'portable' }), true)
+  assert.equal(needsUserConfigInitialization({ platform: 'win32', configurationOwnership: 'publisher', dataLayout: 'portable' }), false)
+  assert.equal(needsUserConfigInitialization({ platform: 'win32', configurationOwnership: 'user', dataLayout: 'installed' }), true)
+  assert.equal(needsUserConfigInitialization({ platform: 'darwin', configurationOwnership: 'user', dataLayout: 'portable' }), true)
+  assert.equal(needsUserConfigInitialization({ platform: 'darwin', configurationOwnership: 'publisher', dataLayout: 'portable' }), false)
+})
 
 test('first launch copies the bundled user config and examples', async t => {
   const root = await mkdtemp(join(tmpdir(), 'eduwork-config-init-'))
