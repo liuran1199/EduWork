@@ -2,9 +2,20 @@
 import { lstat, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 
+// node-pty names prebuilds by linux-<arch>, while LibreOffice Kit packages use
+// linux-<arch>-glibc. Keep these dependency targets separate instead of
+// applying one string to every native package.
+export function runtimeDependencyTargets(target) {
+  const linux = /^linux-(x64|arm64)$/u.exec(target)?.[1]
+  return linux
+    ? { nodePty: `linux-${linux}`, libreOffice: `linux-${linux}-glibc` }
+    : { nodePty: target, libreOffice: target }
+}
+
 export function runtimeFileExclusion(path, target) {
   const parts = path.split('/')
   const file = parts.at(-1)
+  const dependencyTargets = runtimeDependencyTargets(target)
   if (/\.map$/iu.test(file)) return 'source map'
   if (/\.pdb$/iu.test(file)) return 'debug symbols'
   if (/\.pyc$/iu.test(file) || parts.includes('__pycache__')) return 'python bytecode'
@@ -16,13 +27,13 @@ export function runtimeFileExclusion(path, target) {
   const entry = packageParts.slice(nameParts).join('/')
   if (name !== 'typescript' && /\.d\.[cm]?ts$/u.test(file)) return 'TypeScript declaration'
   if (/\.tsbuildinfo$/u.test(file)) return 'TypeScript build cache'
-  if (name.startsWith('@deepseek-ai/libreoffice-kit-') && name !== `@deepseek-ai/libreoffice-kit-${target}`) return 'LibreOffice other platform'
+  if (name.startsWith('@deepseek-ai/libreoffice-kit-') && name !== `@deepseek-ai/libreoffice-kit-${dependencyTargets.libreOffice}`) return 'LibreOffice other platform'
   if (name === 'fs-ext' && /^build\/(?:Release|Debug)\/(?:obj(?:\/|$)|fs_ext\.(?:exp|lib|pdb|iobj|ipdb)$)/u.test(entry)) return 'fs-ext compiler output'
   if (name === 'fs-ext' && /^build\/(?:binding\.sln|config\.gypi|fs_ext\.vcxproj(?:\.filters)?)$/u.test(entry)) return 'fs-ext build configuration'
   if (name === '@mixmark-io/domino' && (entry === 'test' || entry.startsWith('test/'))) return 'Domino test fixtures'
   if (name === 'node-pty' && entry.startsWith('prebuilds/')) {
     const platform = packageParts[nameParts + 1]
-    if (platform !== undefined && platform !== target) return 'node-pty other platform'
+    if (platform !== undefined && platform !== dependencyTargets.nodePty) return 'node-pty other platform'
   }
   if (name === '@koromix/koffi-win32-x64' && entry === 'win32_x64/koffi.lib') return 'Koffi import library'
   return undefined

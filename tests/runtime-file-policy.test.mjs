@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import { lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { pruneRuntimeFiles, runtimeFileExclusion } from '../scripts/lib/runtime-file-policy.mjs'
+import { pruneRuntimeFiles, runtimeDependencyTargets, runtimeFileExclusion } from '../scripts/lib/runtime-file-policy.mjs'
 
-const targets = ['darwin-arm64', 'win32-x64']
+const targets = ['darwin-arm64', 'win32-x64', 'linux-x64', 'linux-arm64']
 const linkType = process.platform === 'win32' ? 'junction' : 'dir'
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'eduwork-runtime-policy-'))
@@ -19,6 +19,7 @@ async function put(root, path, content = path) {
 
 test('only the listed file forms are excluded, with the innermost package controlling declarations', () => {
   for (const target of targets) {
+    const dependencies = runtimeDependencyTargets(target)
     for (const path of ['app.js.map', 'app.mjs.map', 'app.cjs.map', 'app.ts.map', 'app.mts.map', 'app.cts.map', 'app.css.map', 'data.map', 'uppercase.MAP']) {
       assert.equal(runtimeFileExclusion(`resources/${path}`, target), 'source map')
     }
@@ -38,16 +39,34 @@ test('only the listed file forms are excluded, with the innermost package contro
     assert.equal(runtimeFileExclusion('r/module.pyc', target), 'python bytecode')
     assert.equal(runtimeFileExclusion('r/uppercase.PYC', target), 'python bytecode')
     assert.equal(runtimeFileExclusion('d/node_modules/other/cache.tsbuildinfo', target), 'TypeScript build cache')
-    assert.equal(runtimeFileExclusion(`d/node_modules/@deepseek-ai/libreoffice-kit-${target}`, target), undefined)
+    assert.equal(runtimeFileExclusion(`d/node_modules/@deepseek-ai/libreoffice-kit-${dependencies.libreOffice}`, target), undefined)
     assert.equal(runtimeFileExclusion('d/node_modules/@deepseek-ai/libreoffice-kit-linux-x64', target), 'LibreOffice other platform')
     assert.equal(runtimeFileExclusion('d/node_modules/@koromix/koffi-win32-x64/win32_x64/koffi.lib', target), 'Koffi import library')
   }
+})
+
+test('Linux maps LibreOffice glibc suffix and node-pty prebuild separately for both architectures', () => {
+  for (const [arch, other] of [['x64', 'arm64'], ['arm64', 'x64']]) {
+    const target = `linux-${arch}`
+    const dependencies = runtimeDependencyTargets(target)
+    assert.deepEqual(dependencies, { nodePty: `linux-${arch}`, libreOffice: `linux-${arch}-glibc` })
+    assert.equal(runtimeFileExclusion(`d/node_modules/@deepseek-ai/libreoffice-kit-${dependencies.libreOffice}/runtime.bin`, target), undefined)
+    assert.equal(runtimeFileExclusion(`d/node_modules/@deepseek-ai/libreoffice-kit-linux-${other}-glibc/runtime.bin`, target), 'LibreOffice other platform')
+    assert.equal(runtimeFileExclusion(`d/node_modules/@deepseek-ai/libreoffice-kit-${target}/runtime.bin`, target), 'LibreOffice other platform')
+    assert.equal(runtimeFileExclusion(`d/node_modules/node-pty/prebuilds/${dependencies.nodePty}/pty.node`, target), undefined)
+    assert.equal(runtimeFileExclusion(`d/node_modules/node-pty/prebuilds/linux-${other}/pty.node`, target), 'node-pty other platform')
+    assert.equal(runtimeFileExclusion(`d/node_modules/node-pty/prebuilds/${target}-glibc/pty.node`, target), 'node-pty other platform')
+  }
+  assert.deepEqual(runtimeDependencyTargets('win32-x64'), { nodePty: 'win32-x64', libreOffice: 'win32-x64' })
+  assert.deepEqual(runtimeDependencyTargets('darwin-arm64'), { nodePty: 'darwin-arm64', libreOffice: 'darwin-arm64' })
 })
 
 for (const target of targets) {
   test(`pruning ${target} removes each category and retains runtime and unknown files`, async t => {
     const root = await fixture(t)
     const other = targets.find(value => value !== target)
+    const dependencies = runtimeDependencyTargets(target)
+    const otherDependencies = runtimeDependencyTargets(other)
     const excluded = [
       ['resources/native.pdb', 'debug symbols'],
       ['resources/uppercase.PDB', 'debug symbols'],
@@ -63,7 +82,7 @@ for (const target of targets) {
       ['d/node_modules/other/index.d.cts', 'TypeScript declaration'],
       ['d/node_modules/typescript/node_modules/child/index.d.ts', 'TypeScript declaration'],
       ['d/node_modules/other/cache.tsbuildinfo', 'TypeScript build cache'],
-      [`d/node_modules/@deepseek-ai/libreoffice-kit-${other}/runtime.bin`, 'LibreOffice other platform'],
+      [`d/node_modules/@deepseek-ai/libreoffice-kit-${otherDependencies.libreOffice}/runtime.bin`, 'LibreOffice other platform'],
       ['d/node_modules/fs-ext/build/Release/obj/deep/output.obj', 'fs-ext compiler output'],
       ['d/node_modules/fs-ext/build/Debug/fs_ext.exp', 'fs-ext compiler output'],
       ['d/node_modules/fs-ext/build/Release/fs_ext.lib', 'fs-ext compiler output'],
@@ -74,9 +93,9 @@ for (const target of targets) {
       ['d/node_modules/fs-ext/build/fs_ext.vcxproj', 'fs-ext build configuration'],
       ['d/node_modules/fs-ext/build/fs_ext.vcxproj.filters', 'fs-ext build configuration'],
       ['d/node_modules/@mixmark-io/domino/test/deep/test.js', 'Domino test fixtures'],
-      [`d/node_modules/node-pty/prebuilds/${other}/pty.node`, 'node-pty other platform'],
-      [`d/node_modules/node-pty/prebuilds/${other}/pty.pdb`, 'node-pty other platform'],
-      [`d/node_modules/node-pty/prebuilds/${target}/pty.pdb`, 'debug symbols'],
+      [`d/node_modules/node-pty/prebuilds/${otherDependencies.nodePty}/pty.node`, 'node-pty other platform'],
+      [`d/node_modules/node-pty/prebuilds/${otherDependencies.nodePty}/pty.pdb`, 'node-pty other platform'],
+      [`d/node_modules/node-pty/prebuilds/${dependencies.nodePty}/pty.pdb`, 'debug symbols'],
       ['d/node_modules/@koromix/koffi-win32-x64/win32_x64/koffi.lib', 'Koffi import library'],
     ]
     const retained = [
@@ -85,8 +104,8 @@ for (const target of targets) {
       'd/node_modules/.bin/tool',
       'd/node_modules/.pnpm/lock.yaml',
       'd/node_modules/.modules.yaml',
-      `d/node_modules/node-pty/prebuilds/${target}/pty.node`,
-      `d/node_modules/@deepseek-ai/libreoffice-kit-${target}/runtime.bin`,
+      `d/node_modules/node-pty/prebuilds/${dependencies.nodePty}/pty.node`,
+      `d/node_modules/@deepseek-ai/libreoffice-kit-${dependencies.libreOffice}/runtime.bin`,
       'd/node_modules/other/src/code.js',
       'd/node_modules/other/src/code.ts',
       'd/node_modules/other/test/test.js',
@@ -105,12 +124,12 @@ for (const target of targets) {
     }
     for (const path of retained) await put(root, path)
     const link = join(root, 'linked-prebuilds')
-    await symlink(join(root, `d/node_modules/node-pty/prebuilds/${other}`), link, linkType)
+    await symlink(join(root, `d/node_modules/node-pty/prebuilds/${otherDependencies.nodePty}`), link, linkType)
 
     assert.deepEqual(await pruneRuntimeFiles(root, target), expected)
     for (const [path] of excluded) await assert.rejects(lstat(join(root, path)), { code: 'ENOENT' })
     for (const path of retained) assert.equal(await readFile(join(root, path), 'utf8'), path)
-    for (const path of ['r/__pycache__', `d/node_modules/@deepseek-ai/libreoffice-kit-${other}`, 'd/node_modules/fs-ext/build/Release/obj', 'd/node_modules/@mixmark-io/domino/test', `d/node_modules/node-pty/prebuilds/${other}`]) {
+    for (const path of ['r/__pycache__', `d/node_modules/@deepseek-ai/libreoffice-kit-${otherDependencies.libreOffice}`, 'd/node_modules/fs-ext/build/Release/obj', 'd/node_modules/@mixmark-io/domino/test', `d/node_modules/node-pty/prebuilds/${otherDependencies.nodePty}`]) {
       await assert.rejects(lstat(join(root, path)), { code: 'ENOENT' })
     }
     assert.ok((await lstat(link)).isSymbolicLink(), 'The link survives after its excluded target is deleted')

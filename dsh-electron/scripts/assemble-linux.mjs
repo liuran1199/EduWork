@@ -1,4 +1,4 @@
-// Assemble the Linux x64 Electron candidate used as the payload of the
+// Assemble the native Linux Electron candidate used as the payload of the
 // AppImage. The AppImage wrapper is created separately so the candidate can
 // also be inspected and launched directly during local development.
 import { chmod, rename } from 'node:fs/promises'
@@ -15,6 +15,7 @@ import { installDesktopConfig } from '../../scripts/install-desktop-config.mjs'
 import { desktopVersion } from '../../scripts/desktop-build-plan.mjs'
 import { pruneRuntimeFiles } from '../../scripts/lib/runtime-file-policy.mjs'
 import { pruneElectronLocales } from './electron-locales.mjs'
+import { assertNativeLinuxArchitecture } from '../../scripts/lib/linux-architecture.mjs'
 
 const scriptRoot = dirname(fileURLToPath(import.meta.url))
 const payloadFilters = {
@@ -23,8 +24,8 @@ const payloadFilters = {
   excludeDir: name => name === '__pycache__',
 }
 
-export async function assembleLinux({ product, shellBuild, electronRuntime, output, version, releaseChecks = false, node = process.execPath } = {}) {
-  if (process.platform !== 'linux' || process.arch !== 'x64') throw new Error('Linux AppImage assembly requires a Linux x64 host')
+export async function assembleLinux({ product, shellBuild, electronRuntime, output, version, releaseChecks = false, node = process.execPath, arch = process.arch } = {}) {
+  const target = assertNativeLinuxArchitecture(arch)
   if (!await isFile(join(electronRuntime, 'electron'))) {
     throw new Error('ElectronRuntime must point to the extracted Linux runtime containing electron')
   }
@@ -38,7 +39,7 @@ export async function assembleLinux({ product, shellBuild, electronRuntime, outp
     .catch(() => { throw new Error('Product release identity verification failed') })
   const receipt = await readJSON(join(shellBuild, 'source-receipt.json'))
   await verifyPublicShell(identity, receipt)
-  const expectedPlugins = await verifyDesktopPlugins(product, identity, 'linux-x64')
+  const expectedPlugins = await verifyDesktopPlugins(product, identity, target.target)
   if (identity.dshCommit !== receipt.dshCommit) throw new Error('Electron and product DSH versions differ')
   const nodeVersion = (await capture(node, ['--version'])).trim()
   assertPreparedNode(nodeVersion, receipt.host.nodeVersion)
@@ -58,7 +59,7 @@ export async function assembleLinux({ product, shellBuild, electronRuntime, outp
   await copyFileTo(join(shellBuild, 'LICENSE-DeepSeek'), join(app, 'LICENSE-DeepSeek'))
   await copyFileTo(join(shellBuild, 'source-receipt.json'), join(app, 'source-receipt.json'))
   await copyTree(product, join(output, 'resources/product'), { skipLinks: true })
-  const runtimeFiles = await pruneRuntimeFiles(join(output, 'resources/product'), 'linux-x64')
+  const runtimeFiles = await pruneRuntimeFiles(join(output, 'resources/product'), target.target)
   await finalizeDesktopPlugins(join(output, 'resources/product'), identity, expectedPlugins)
   await ensureDir(join(output, 'resources/runtime'))
   await copyFileTo(node, join(output, 'resources/runtime/node'))
@@ -104,13 +105,13 @@ export async function assembleLinux({ product, shellBuild, electronRuntime, outp
   await installDesktopConfig({ output, defaultConfig })
   await writeJSON(join(output, 'release.json'), {
     schemaVersion: 1, shell: 'electron', version, dshVersion: identity.dshVersion, dshCommit: identity.dshCommit,
-    distribution: identity.distribution, productName: name, platform: 'linux-x64', electronLocales, nodeVersion,
+    distribution: identity.distribution, productName: name, platform: target.target, arch: target.arch, electronLocales, nodeVersion,
     nodeSHA256: await sha256File(node), published: false, automaticUpdates: false, pluginPolicy: 'frozen-candidate',
     assembledAt: new Date().toISOString(), runtimeFiles,
   })
   await writeText(join(output, 'README.txt'), [
-    `${name} — Linux x64 Electron candidate ${version}`, '',
-    'Run ./eduwork from this directory. AppImage packages keep application files read-only and store user data under ~/.config/eduwork-electron.',
+    `${name} — Linux ${target.arch} Electron candidate ${version}`, '',
+    `Run ./eduwork from this directory. AppImage packages keep application files read-only and store user data under ~/.config/${identity.distribution}-electron.`,
     'Software updates are disabled for this Linux prototype.',
     'Electron sandboxing stays enabled. User namespaces and a working Secret Service are required.',
     'If sandbox startup is denied, ask your administrator for an application-specific AppArmor userns policy. Do not disable the sandbox or global host protections.',
@@ -121,10 +122,10 @@ export async function assembleLinux({ product, shellBuild, electronRuntime, outp
 if (isMainModule(import.meta.url)) {
   const { values } = parseArgs({ options: {
     product: { type: 'string' }, 'shell-build': { type: 'string' }, 'electron-runtime': { type: 'string' },
-    output: { type: 'string' }, version: { type: 'string' }, node: { type: 'string' },
+    output: { type: 'string' }, version: { type: 'string' }, node: { type: 'string' }, arch: { type: 'string' },
   } })
   if (!values.product || !values['shell-build'] || !values['electron-runtime'] || !values.output || !values.version) {
     throw new Error('Use --product <dir> --shell-build <dir> --electron-runtime <dir> --output <dir> [--node <node>] --version <x.y.z>')
   }
-  await assembleLinux({ product: values.product, shellBuild: values['shell-build'], electronRuntime: values['electron-runtime'], output: values.output, version: values.version, node: values.node ?? process.execPath })
+  await assembleLinux({ product: values.product, shellBuild: values['shell-build'], electronRuntime: values['electron-runtime'], output: values.output, version: values.version, node: values.node ?? process.execPath, ...(values.arch ? { arch: values.arch } : {}) })
 }

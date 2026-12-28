@@ -35,9 +35,9 @@ export async function readPublisherBootstrap({ ownership, product, platform = pr
   return { ...trusted, migrateFrom, configurationOnlySources }
 }
 
-export async function publisherBootstrap({ ownership, product, distribution, version, configPath, dataRoot, identity = {}, legacyConfigPath, migrateLegacy = true, deferSkillsSource = false }) {
+export async function publisherBootstrap({ ownership, product, distribution, version, configPath, dataRoot, identity = {}, legacyConfigPath, migrateLegacy = true, deferSkillsSource = false, platform = process.platform }) {
   if (ownership !== 'publisher') return null
-  const trusted = await readPublisherBootstrap({ ownership, product })
+  const trusted = await readPublisherBootstrap({ ownership, product, platform })
   const file = await new ConfigurationFile(configPath, dataRoot).open()
   const source = trusted?.contentUpdates
   const scopeOf = source => digest(JSON.stringify([distribution, source.publisher, source.baseURL, source.publicKey]))
@@ -106,7 +106,7 @@ export async function publisherBootstrap({ ownership, product, distribution, ver
         const envelope = JSON.parse(await readFile(join(directory, 'manifest.json'), 'utf8'))
         const manifest = verifiedManifest(envelope, oldSource)
         if (key !== `${manifest.revision}-${manifest.bundle.sha256}`) throw Error('旧配置内容身份不一致')
-        const environment = { version, dshVersion: identity.dshVersion,
+        const environment = { version, dshVersion: identity.dshVersion, platform,
           capabilities: [...Object.keys(identity.localPlugins ?? {}).map(name => 'plugin:' + name), ...Object.keys(identity.managedPackages ?? {}).map(name => 'package:' + name)] }
         const reason = incompatible(manifest.requires, environment)
         const retiring = previousSource(oldSource)
