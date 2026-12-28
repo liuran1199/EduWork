@@ -110,10 +110,20 @@ export async function packageLinuxDeb({
       ' User data lives under the invoking user\'s XDG configuration directory.',
       '',
     ].join('\n'))
+    const refreshCaches = [
+      'if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database -q /usr/share/applications || true; fi',
+      'if command -v gtk-update-icon-cache >/dev/null 2>&1; then gtk-update-icon-cache -q -t /usr/share/icons/hicolor || true; fi',
+    ].join('\n')
+    await writeText(join(staging, 'DEBIAN/postinst'), `#!/bin/sh\nset -e\n${refreshCaches}\nexit 0\n`)
+    await chmod(join(staging, 'DEBIAN/postinst'), 0o755)
+    await writeText(join(staging, 'DEBIAN/postrm'), `#!/bin/sh\nset -e\nif [ "$1" = remove ] || [ "$1" = purge ]; then\n${refreshCaches}\nfi\nexit 0\n`)
+    await chmod(join(staging, 'DEBIAN/postrm'), 0o755)
     await writeMd5sums(staging)
-    await run('chmod', ['-R', 'u+rwX,go+rX', staging])
+    await run('chmod', ['-R', 'u=rwX,go=rX', staging])
     await ensureDir(dirname(output))
-    await run('dpkg-deb', ['--root-owner-group', '--build', staging, output])
+    // UOS 20 ships dpkg 1.19, which cannot read deb members compressed with
+    // zstd (the default on newer Ubuntu build hosts). Keep the archive on xz.
+    await run('dpkg-deb', ['-Zxz', '--root-owner-group', '--build', staging, output])
     const [actualPackage, actualVersion, actualArchitecture] = await Promise.all(
       ['Package', 'Version', 'Architecture'].map(name => capture('dpkg-deb', ['--field', output, name])))
     if (actualPackage !== packageName || actualVersion !== version || actualArchitecture !== target.debArch) {
