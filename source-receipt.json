@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-28T00:42:49.861Z",
-  "fileSetSHA256": "fb43e12876f2bd232dbbbe47147fa84860ade9e7edf0584718ce68120ec407bf",
+  "createdAt": "2026-12-28T01:40:16.976Z",
+  "fileSetSHA256": "431d268ede77d00afd85347e1515778bde353cacca40fc907100d59642c1159f",
   "files": [
     {
       "path": ".gitattributes",
@@ -25373,7 +25373,7 @@
     },
     {
       "path": "scripts/lib/linux-stages.mjs",
-      "sha256": "abe61f5822a70e2cd8d0cf0b6fc6bbedbe2feb847693e6927ba3d1cfea672adc"
+      "sha256": "5d464159ec5d7e5dfbee19a0b4f76ff694a96760b6b04109d0ab45389e268301"
     },
     {
       "path": "scripts/lib/local-install.mjs",
@@ -25574,6 +25574,10 @@
     {
       "path": "scripts/package-linux-appimage.mjs",
       "sha256": "f75b492be8848f9ba41ad60ece4ed3355154ccec08b2e1b66102b80254bc1b8e"
+    },
+    {
+      "path": "scripts/package-linux-deb.mjs",
+      "sha256": "4d06e6f2d51f9574f2cdc9362f59895adfa013b5e30ba45effb3a0e3f498b569"
     },
     {
       "path": "scripts/package-macos-external-config.mjs",
@@ -26146,6 +26150,10 @@
     {
       "path": "tests/linux-appimage.test.mjs",
       "sha256": "ca71de6749eb7878f4191601eb13dcbff491bab2d129b626a20ddb92777d18e4"
+    },
+    {
+      "path": "tests/linux-deb.test.mjs",
+      "sha256": "f8735264f7afb823534ce9c8274f36f74eea2c897863cc14695102cb4965ec25"
     },
     {
       "path": "tests/linux-launcher.test.mjs",
