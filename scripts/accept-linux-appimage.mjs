@@ -138,10 +138,23 @@ export function assertRendererSandbox(status, browserStatus) {
   assert.ok(depth(browserStatus) > 0 && depth(status) > depth(browserStatus), 'Renderer must have a nested PID namespace')
 }
 
-async function verifyConfiguration(product, env, distribution) {
+async function verifyConfiguration(product, env, distribution, { syntheticPublisher = false } = {}) {
   const root = join(env.XDG_CONFIG_HOME, `${distribution}-electron`, 'config')
   const template = join(product, 'resources/desktop')
-  assertInitializedConfiguration(await readFile(join(root, 'eduwork.jsonc'), 'utf8'), await readFile(join(template, 'eduwork.jsonc'), 'utf8'))
+  const actual = await readFile(join(root, 'eduwork.jsonc'), 'utf8')
+  if (syntheticPublisher) {
+    // CI uses a synthetic profile because hosted runners cannot resolve the
+    // campus configuration domain. Validate the resulting JSONC without
+    // pretending it contains the empty bundled organization list.
+    const errors = []
+    const value = parse(actual, errors, { allowTrailingComma: true })
+    assert.deepEqual(errors, [], 'Initialized synthetic configuration must be valid JSONC')
+    assert.equal(value?.schemaVersion, 1)
+    assert.equal(value.desktop?.closeAction, 'exit')
+    assert.ok(Array.isArray(value.organizations) && value.organizations.some(org => org.id === 'ci-example' && org.oidc?.issuer === 'https://identity.example.test'))
+  } else {
+    assertInitializedConfiguration(actual, await readFile(join(template, 'eduwork.jsonc'), 'utf8'))
+  }
   const examples = await readdir(join(template, 'examples'), { recursive: true, withFileTypes: true })
   let count = 0
   for (const entry of examples) {
@@ -152,7 +165,7 @@ async function verifyConfiguration(product, env, distribution) {
     count++
   }
   assert.ok(count > 0, 'Bundled configuration examples must be initialized')
-  return { passed: true, bundledConfigurationValuesPreserved: true, exampleHashesMatch: true, examples: count, isolatedUserDirectory: true }
+  return { passed: true, ...(syntheticPublisher ? { syntheticProfile: true } : { bundledConfigurationValuesPreserved: true }), exampleHashesMatch: true, examples: count, isolatedUserDirectory: true }
 }
 
 async function sessionAcceptance({ appimage, product, output, coreRoot, releaseChecks, offlineContent = false }) {
@@ -171,6 +184,7 @@ async function sessionAcceptance({ appimage, product, output, coreRoot, releaseC
     // from a campus-domain service. GitHub-hosted runners cannot resolve that
     // domain, so CI exercises a synthetic profile like the Windows workflow does.
     // The genuine download/verification is a required UOS real-machine check.
+    let syntheticPublisher = false
     if (offlineContent && ownership === 'publisher') {
       const config = join(env.XDG_CONFIG_HOME, `${identity.distribution}-electron`, 'config', 'eduwork.jsonc')
       await mkdir(dirname(config), { recursive: true })
@@ -183,6 +197,7 @@ async function sessionAcceptance({ appimage, product, output, coreRoot, releaseC
         }],
       })
       env.EDUWORK_CONFIG_FILE = config
+      syntheticPublisher = true
     }
     const keyring = launch('gnome-keyring-daemon', ['--foreground', '--unlock', '--components=secrets', `--control-directory=${join(env.XDG_RUNTIME_DIR, 'keyring')}`],
       { env, log: join(output, 'keyring.log'), input: randomBytes(24).toString('hex') + '\n' })
@@ -213,7 +228,7 @@ async function sessionAcceptance({ appimage, product, output, coreRoot, releaseC
     assert.equal(smoke.passed, true)
     assert.ok(smoke.checks.some(c => c.name === 'settings-over-official-pipe' && c.passed))
     checks.startupAndHost = { passed: true, launchMode: 'AppImage-FUSE', checks: smoke.checks.map(c => c.name) }
-    checks.firstConfiguration = await verifyConfiguration(product, env, identity.distribution)
+    checks.firstConfiguration = await verifyConfiguration(product, env, identity.distribution, { syntheticPublisher })
     if (offlineContent && ownership === 'publisher') checks.publisherFirstLaunch = 'deferred-to-campus-network'
 
     const browser = await chromium.connectOverCDP(cdp)
