@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-28T00:25:25.120Z",
-  "fileSetSHA256": "cf4c694b2fc9d2a7cb5cb5385a5c924ddf46f23949077b7ae5ca507a0a621284",
+  "createdAt": "2026-12-28T00:35:02.262Z",
+  "fileSetSHA256": "d0495fe78bdbef253b9391e65961e33a319350194c8af8521f42574efe03bf26",
   "files": [
     {
       "path": ".gitattributes",
@@ -25057,7 +25057,7 @@
     },
     {
       "path": "scripts/accept-linux-appimage.mjs",
-      "sha256": "de01222895c53863b724deb9e0066542968ab1e9e17c8e21e290313fa5fa0b68"
+      "sha256": "94725a3154530738cd76838f6fad6f4ce24cc224e8ac05dab348b76de83d9b52"
     },
     {
       "path": "scripts/accept-macos-candidate.mjs",
@@ -25129,7 +25129,7 @@
     },
     {
       "path": "scripts/ci-eduwork-linux-release.mjs",
-      "sha256": "5dba62a517c882595fd67c01cf858432c6e10825a12222f45bdcee30a3e88266"
+      "sha256": "b8d6e545f29cc7210d6d033d17c319ab1c9d0251ade775ca1980490542a8a1ad"
     },
     {
       "path": "scripts/ci-eduwork-macos-release.mjs",
@@ -25373,7 +25373,7 @@
     },
     {
       "path": "scripts/lib/linux-stages.mjs",
-      "sha256": "b59d047a885055daa3749fa7b46ffc69eb95b3ab81e44bd19bc58efdc3837d6e"
+      "sha256": "abe61f5822a70e2cd8d0cf0b6fc6bbedbe2feb847693e6927ba3d1cfea672adc"
     },
     {
       "path": "scripts/lib/local-install.mjs",

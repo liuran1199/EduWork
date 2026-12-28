@@ -38,7 +38,8 @@ export async function ciEduworkLinuxRelease({ coreRoot, editionRoot, distributio
   } else if (releaseNotesFile || releaseNotesApproved) throw Error('Unexpected public release notes')
   const parameters = { releaseNotes, arch: target.arch, kind: 'eduwork-linux-release', version, edition: name, distributionConfig, development, verifySnapshot, recipe, sourceIdentity, coreRoot: fullPath(coreRoot), editionRoot: fullPath(editionRoot), cacheRoot, upstreamSource: upstreamSource ? fullPath(upstreamSource) : '' }
   const receiptBase = { releaseNotes, dshVersion: plan.dshVersion, dshCommit: plan.upstreamCommit, schemaVersion: 1, kind: 'eduwork-linux-release', version, edition: name, arch: target.arch, platform: target.receiptPlatform, shell: 'electron', validationProfile: 'appimage-assembly-v1', sourceSnapshotVerified: verifySnapshot, recipe, sourceIdentity, automaticUpdates: false, coreCommit: sourceIdentity.core.commit, editionCommit: sourceIdentity.edition.commit }
-  const stages = [...pinnedSourceStages({ coreRoot: fullPath(coreRoot), editionRoot: fullPath(editionRoot), version, verifySnapshot, upstreamSource: parameters.upstreamSource }), ...linuxStages({ coreRoot: fullPath(coreRoot), receiptBase })]
+  const offlineContent = process.env.JDWORK_CI_OFFLINE_CONTENT === '1'
+  const stages = [...pinnedSourceStages({ coreRoot: fullPath(coreRoot), editionRoot: fullPath(editionRoot), version, verifySnapshot, upstreamSource: parameters.upstreamSource }), ...linuxStages({ coreRoot: fullPath(coreRoot), receiptBase, offlineContent })]
   const workspace = new Workspace({ root: fullPath(output), parameters, stages, platform: target.target })
   await workspace.enter()
   let result = { ...receiptBase, passed: false, checks: {} }

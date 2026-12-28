@@ -8,7 +8,7 @@ import { prepareLinuxReleaseInputs } from '../prepare-linux-release-inputs.mjs'
 import { acceptLinuxAppImage, assertLinuxAcceptance } from '../accept-linux-appimage.mjs'
 import { linuxArchitecture } from './linux-architecture.mjs'
 
-export function linuxStages({ coreRoot, receiptBase }) {
+export function linuxStages({ coreRoot, receiptBase, offlineContent = false }) {
   const target = linuxArchitecture(receiptBase.arch)
   return [
     stage({
@@ -37,7 +37,7 @@ export function linuxStages({ coreRoot, receiptBase }) {
         const output = workspace.resolvePath('acceptance')
         try {
           await acceptLinuxAppImage({ releaseChecks: Boolean(receiptBase.releaseNotes), appimage: packaged.output, product: workspace.resolvePath('desktop/candidate/resources/product'),
-            output, coreRoot, sourceIdentity: receiptBase.sourceIdentity })
+            output, coreRoot, sourceIdentity: receiptBase.sourceIdentity, offlineContent })
         } finally {
           const result = await readJSON(join(output, 'result.json')).catch(() => ({ passed: false, error: 'Acceptance environment failed before producing a report.' }))
           await ensureDir(workspace.resolvePath('evidence-public'))
