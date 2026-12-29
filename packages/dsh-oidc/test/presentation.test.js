@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import test from 'node:test'
 import {
   accountEduCategory, accountOrganization, accountStatusLine, accountUserName, modelCapabilitySummary, runtimeModelDraft, serializeRuntimeModelDraft,
@@ -30,6 +31,19 @@ test('account presentation shows the verified affiliation and education category
   assert.equal(accountEduCategory({}), '')
   assert.equal(accountStatusLine(profile, '已连接', '示例用户', '信息化与网络管理处', '教职工'),
     '信息化与网络管理处 · 教职工 · 已连接')
+  assert.equal(accountStatusLine(profile, '', '示例用户', '信息化与网络管理处', '教职工'),
+    '信息化与网络管理处 · 教职工')
+  assert.equal(accountStatusLine(profile, '', '', '信息化与网络管理处', '教职工'),
+    '信息化与网络管理处 · 教职工')
+  assert.equal(accountStatusLine(profile, '', '示例用户'), '华东师范大学')
+})
+
+test('the connected footer drops the enterprise-model suffix without touching other account states', () => {
+  const client = fs.readFileSync(new URL('../src/client/index.ts', import.meta.url), 'utf8')
+  assert.match(client, /const statusLabel = status\?\.state === 'connected' \? '' : t\('account\.footerSetup'\)/)
+  const footer = client.slice(client.indexOf('function FooterAccount'), client.indexOf('export async function apply'))
+  assert.doesNotMatch(footer, /account\.footerConnected|account\.identityConnected/)
+  assert.match(footer, /accountStatusLine\(profile, statusLabel, userName, accountAffiliation\(status\), educationLabel\)/)
 })
 
 test('shared provider presentation preserves desktop model capabilities', () => {

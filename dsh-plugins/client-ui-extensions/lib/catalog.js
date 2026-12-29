@@ -8,6 +8,7 @@ export const extensions = Object.freeze([
   { name: '@eduwork/dsh-auto-approval', defaultEnabled: false,
     title: { zh: '自动审批', en: 'Automatic approval' },
     description: { zh: '配置决策服务并选择自动审批权限模式后，审查越出沙箱的申请；拿不准时仍由你确认。', en: 'With a decision service configured and its permission preset selected, review sandbox escalation requests and ask you when uncertain.' },
+    requirement: { zh: '前提：先配置决策服务，并选择自动审批权限预设。', en: 'Requires a configured decision service and its automatic-approval permission preset.' },
   },
   { name: '@eduwork/dsh-diagram', defaultEnabled: false,
     title: { zh: '画图（draw.io）', en: 'Diagrams (draw.io)' },
@@ -16,6 +17,7 @@ export const extensions = Object.freeze([
   { name: '@eduwork/dsh-verymath', defaultEnabled: false,
     title: { zh: 'VeryMath 数学科研', en: 'VeryMath' },
     description: { zh: '按需加载官方数学工作流程，查看环境、维护术语库和论文依赖图。', en: 'Select official math workflows, check local tools, edit glossaries and explore paper dependencies.' },
+    requirement: { zh: '适合数学科研；部分工作流需要本机环境或额外工具。', en: 'For mathematical research; some workflows need local tools or an extra environment.' },
   },
   { name: '@eduwork/dsh-annotation', defaultEnabled: true,
     title: { zh: '批注', en: 'Annotations' },
@@ -28,18 +30,46 @@ export const extensions = Object.freeze([
   { name: '@eduwork/dsh-literature', defaultEnabled: true,
     title: { zh: '文献检索', en: 'Literature search' },
     description: { zh: '检索学术文献，连接 arXiv、DBLP 等来源。', en: 'Search academic literature from sources including arXiv and DBLP.' },
+    requirement: { zh: '需联网访问 arXiv、DBLP 等来源；付费全文能否下载取决于来源。', en: 'Uses networked sources such as arXiv and DBLP; access to paywalled full text depends on the source.' },
   },
   { name: '@eduwork/dsh-mail', defaultEnabled: true,
     title: { zh: '邮件助手', en: 'Mail assistant' },
     description: { zh: '配置邮箱后按授权处理邮件；加载插件本身不会开启收取邮件。', en: 'Work with email after account setup and authorization. Loading the plugin does not enable mail retrieval.' },
+    requirement: { zh: '前提：在设置中配置邮箱账号与授权密码；加载插件不会自动开启收信。', en: 'Requires an account and authorization password in Settings; loading the plugin does not start mail retrieval.' },
   },
   { name: '@eduwork/dsh-remote-access', defaultEnabled: true,
     title: { zh: '远程访问', en: 'Remote access' },
     description: { zh: '通过浏览器访问本机工作区；需在设置中启用连接并由本机确认配对。', en: 'Access this workspace from a browser. Enable the connection in settings and approve pairing locally.' },
+    requirement: { zh: '前提：先在设置中配置中继并启用连接，由本机确认配对。', en: 'Requires a configured relay and an enabled connection in Settings; pairing is approved on this computer.' },
   },
   { name: '@eduwork/dsh-external-agents', defaultEnabled: false,
     title: { zh: '外部智能体', en: 'External agents' },
     description: { zh: '连接本机 Codex、Cursor 或其他 ACP 智能体，在当前对话中委派任务。', en: 'Connect local Codex, Cursor or other ACP agents and delegate tasks from the current conversation.' },
+    requirement: { zh: '前提：本机安装并登录受支持的 Codex、Claude 等 CLI。', en: 'Requires a supported Codex, Claude or other CLI installed and signed in on this computer.' },
     documentation: 'https://github.com/ECNU/EduWork/tree/main/packages/dsh-external-agents',
   },
 ].map(row => Object.freeze({ documentation: `https://github.com/ECNU/EduWork/tree/main/packages/${row.name.split('/')[1]}`, ...row })))
+
+// Task-oriented starter packs for the EduWork extensions tab. These are
+// suggestions only: nothing is enabled until the user clicks, and every item
+// still goes through the native plugin manager with its own state/permissions.
+export const extensionPacks = Object.freeze([
+  {
+    id: 'research',
+    title: { zh: '科研', en: 'Research' },
+    description: { zh: '文献检索、数学科研与图表绘制，按需启用。', en: 'Literature search, math research and diagramming, enabled only when you choose.' },
+    extensions: ['@eduwork/dsh-literature', '@eduwork/dsh-verymath', '@eduwork/dsh-diagram'],
+  },
+  {
+    id: 'office',
+    title: { zh: '办公', en: 'Office' },
+    description: { zh: '配置邮箱后，用邮件助手查信、起草和发信。', en: 'Read, draft and send mail after you configure an account.' },
+    extensions: ['@eduwork/dsh-mail'],
+  },
+  {
+    id: 'remote',
+    title: { zh: '远程', en: 'Remote' },
+    description: { zh: '配好中继后，可在手机或另一台电脑的浏览器继续会话。', en: 'After a relay is configured, continue a session from a phone or another browser.' },
+    extensions: ['@eduwork/dsh-remote-access'],
+  },
+])

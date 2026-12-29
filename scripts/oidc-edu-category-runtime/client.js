@@ -4835,6 +4835,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 		function accountStatusLine(profile, statusLabel, userName = "", affiliation = "", eduCategoryLabel = "") {
 			const organization = [cleanText(affiliation) || accountOrganization(profile), cleanText(eduCategoryLabel)].filter(Boolean).join(" · ");
 			const label = cleanText(statusLabel);
+			if (!label) return organization;
 			return userName && organization ? `${organization} · ${label}` : label;
 		}
 		const reasoningEffortOrder = Object.freeze([
@@ -6456,7 +6457,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
 			const userName = accountUserName(status);
 			const educationCategory = accountEduCategory(status);
 			const educationLabel = educationCategory ? t(`account.eduCategory.${educationCategory}`) : "";
-			const statusLabel = status?.state === "connected" ? profile.provider ? t("account.footerConnected") : t("account.identityConnected") : t("account.footerSetup");
+			const statusLabel = status?.state === "connected" ? "" : t("account.footerSetup");
 			const account = h(AccountMenu, {
 				t,
 				service,

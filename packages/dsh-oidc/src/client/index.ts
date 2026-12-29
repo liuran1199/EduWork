@@ -158,7 +158,9 @@ function FooterAccount({ t, service, configuration, renderSlot, wide = true }: a
   const userName = accountUserName(status)
   const educationCategory = accountEduCategory(status)
   const educationLabel = educationCategory ? t(`account.eduCategory.${educationCategory}`) : ''
-  const statusLabel = status?.state === 'connected' ? (profile.provider ? t('account.footerConnected') : t('account.identityConnected')) : t('account.footerSetup')
+  // The connected footer only needs the verified affiliation and education
+  // category; the state suffix is redundant there and is kept elsewhere.
+  const statusLabel = status?.state === 'connected' ? '' : t('account.footerSetup')
   const account = h(AccountMenu, { t, service, profile, renderSlot, wide }, h('div', { style: { display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 } },
     h(ProductMark, { profile, size: 28 }),
     wide && h('div', { style: { minWidth: 0 } },

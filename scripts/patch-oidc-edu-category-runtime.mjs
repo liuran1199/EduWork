@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 const assets = fileURLToPath(new URL('./oidc-edu-category-runtime/', import.meta.url))
 const specs = [
   { file: 'lib/account-context.js', beforeSHA256: null, afterSHA256: 'd162a5bd3b8e216d2fcae174e0428fd208cdbf04a35c9b0fee59803fa36da680', asset: 'account-context.js' },
-  { file: 'lib/client.js', beforeSHA256: '0d5919bda9bfedd4482c3698023b0e310aa6f679ab1187205f7bbf16c3fd0c65', afterSHA256: 'd6fa3b40547efae0c9dea69401a2a302e1df276144d8393571ddf2f0b6f3890b', asset: 'client.js' },
+  { file: 'lib/client.js', beforeSHA256: '0d5919bda9bfedd4482c3698023b0e310aa6f679ab1187205f7bbf16c3fd0c65', afterSHA256: 'f2f9f40bf93a70616d75b95c168bef98fef55a30bc493219dbdd1b636523b1e8', asset: 'client.js' },
   { file: 'lib/gateway-backend.js', beforeSHA256: 'e4ecf78cf47dedd725cc38f56a2bd69ef1eed227481ee3018121bbf193dafaf6', afterSHA256: '95f1b5460c1bdd5a56246045df1ea7c98cd10e57c222b659b5b83dff6e70fc19', asset: 'gateway-backend.js' },
   { file: 'lib/index.js', beforeSHA256: 'c0ded85366a85513c6e028ada30883ecf807154f4f611a0091cd12c5e3209acf', afterSHA256: 'd6a688ffbd6d71d59d0e5e458d8681db7eaf77c64b67e996dbae519c97f06e10', asset: 'index.js' },
   { file: 'lib/oidc-llm-protocol.js', beforeSHA256: '24ebea5ea9a09d5388d7f96d1ea9e52dedafbfeaadbf75f8704a77adee7408bc', afterSHA256: '3e2b0b9e5a65e6c6c844e71ebdf5dcae698208a36527fc3ea551d918fbe2330a', asset: 'oidc-llm-protocol.js' },

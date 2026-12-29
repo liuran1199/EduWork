@@ -23,6 +23,7 @@ export function accountEduCategory(status) {
 export function accountStatusLine(profile, statusLabel, userName = '', affiliation = '', eduCategoryLabel = '') {
   const organization = [cleanText(affiliation) || accountOrganization(profile), cleanText(eduCategoryLabel)].filter(Boolean).join(' · ')
   const label = cleanText(statusLabel)
+  if (!label) return organization
   return userName && organization ? `${organization} · ${label}` : label
 }
 

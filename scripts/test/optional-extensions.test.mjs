@@ -97,3 +97,48 @@ test('read errors and deployment protection do not dispatch mutations', async ()
   controller.manager.listBundles = async () => ({ ok: false })
   await controller.refresh(); assert.equal(controller.state.error, 'loadFailed')
 })
+
+test('extension reads pass one explicit options object required by the DSH 0.3 remote', async () => {
+  const calls = []
+  let fail = false
+  const controller = new ExtensionsController({
+    listBundles: async (...args) => {
+      calls.push(args)
+      // DSH Remote validates positional arity: no args fails even when the
+      // native options parameter is optional.
+      if (args.length !== 1 || args[0] === null || typeof args[0] !== 'object') {
+        return { ok: false, error: 'arity-mismatch' }
+      }
+      return fail ? { ok: false } : ok([bundle()])
+    },
+  })
+  await controller.refresh()
+  assert.equal(controller.state.error, '')
+  assert.equal(controller.state.rows.length, 1)
+  assert.deepEqual(calls, [[{}]])
+
+  fail = true
+  await controller.refresh()
+  assert.equal(controller.state.error, 'loadFailed')
+  fail = false
+  await controller.refresh()
+  assert.equal(controller.state.error, '')
+  assert.deepEqual(calls, [[{}], [{}], [{}]])
+})
+
+test('starter packs only enable missing actionable extensions and keep existing choices', async () => {
+  const literature = '@eduwork/dsh-literature', verymath = '@eduwork/dsh-verymath', diagram = '@eduwork/dsh-diagram'
+  const row = (name, extra = {}) => ({ name, enabled: false, availability: 'installation', installed: false, version: '0.1.0', ...extra })
+  let rows = [row(literature, { enabled: true }), row(verymath), row(diagram, { readOnlyReason: 'management-required' })]
+  const calls = []
+  const controller = new ExtensionsController({
+    listBundles: async () => ok(rows),
+    setBundleEnabled: async (name, enabled) => { calls.push([name, enabled]); rows = rows.map(item => item.name === name ? { ...item, enabled } : item); return ok({ application: 'applied' }) },
+  })
+  await controller.refresh()
+  await controller.enablePack([literature, verymath, diagram])
+  assert.deepEqual(calls, [[verymath, true]])
+  assert.equal(controller.state.rows.find(item => item.name === verymath).enabled, true)
+  assert.equal(controller.state.rows.find(item => item.name === literature).enabled, true)
+  assert.equal(controller.state.rows.find(item => item.name === diagram).enabled, false)
+})
