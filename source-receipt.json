@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-29T02:48:56.932Z",
-  "fileSetSHA256": "9fcab7a9090d68289d2b8cf7b1d6e85608187ac818223484003c333b2adfb191",
+  "createdAt": "2026-12-29T03:43:28.113Z",
+  "fileSetSHA256": "56ab1e1f4b0ce68c56adab03f2831dad3514addd6b5f5f517e6e13c18e1a4a88",
   "files": [
     {
       "path": ".gitattributes",
@@ -25521,7 +25521,7 @@
     },
     {
       "path": "scripts/oidc-edu-category-runtime/client.js",
-      "sha256": "d6fa3b40547efae0c9dea69401a2a302e1df276144d8393571ddf2f0b6f3890b"
+      "sha256": "f2f9f40bf93a70616d75b95c168bef98fef55a30bc493219dbdd1b636523b1e8"
     },
     {
       "path": "scripts/oidc-edu-category-runtime/gateway-backend.js",
@@ -25629,7 +25629,7 @@
     },
     {
       "path": "scripts/patch-oidc-edu-category-runtime.mjs",
-      "sha256": "96ad7aa5e4891a2eb1e101c80ffc33928640f965dbe823992b62de0c383fee13"
+      "sha256": "672094198bdbcc93c4bd1e4ecf077e1b80cb20a0f67039e39cf244d418c6d200"
     },
     {
       "path": "scripts/patch-oidc-image-budget-runtime.mjs",
