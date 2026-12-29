@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-29T03:43:28.113Z",
-  "fileSetSHA256": "56ab1e1f4b0ce68c56adab03f2831dad3514addd6b5f5f517e6e13c18e1a4a88",
+  "createdAt": "2026-12-29T03:46:32.313Z",
+  "fileSetSHA256": "bf706fdce31d55810a62eae0c50d3311556a7d43ee45787baca704fe228f70ee",
   "files": [
     {
       "path": ".gitattributes",
@@ -25629,7 +25629,7 @@
     },
     {
       "path": "scripts/patch-oidc-edu-category-runtime.mjs",
-      "sha256": "672094198bdbcc93c4bd1e4ecf077e1b80cb20a0f67039e39cf244d418c6d200"
+      "sha256": "8e34ba1a2a2b621dfe557047f40b9289ed6b165d848c278254dad6afb0a599dd"
     },
     {
       "path": "scripts/patch-oidc-image-budget-runtime.mjs",
