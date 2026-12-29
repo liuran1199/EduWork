@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { linuxUpdateNotice, newerNoticeVersion, parseNoticeVersion, startLinuxUpdateNotice } from '../src/update-notice.mjs'
@@ -18,6 +19,11 @@ const settings = {
 const manifest = (overrides = {}) => ({
   schemaVersion: 1, distribution: 'jdwork', platform: 'uos', channel: 'development',
   status: 'published-test', updateMode: 'manual-download', version: next, releaseDate: '2026-12-29', ...overrides,
+})
+
+test('the Electron shell build includes the update notice backend', async () => {
+  const build = await readFile(new URL('../scripts/build-shell.mjs', import.meta.url), 'utf8')
+  assert.match(build, /const electronAdapters = \[[^\]]*'update-notice\.mjs'/s)
 })
 
 test('only an edition-configured HTTPS notice enables the read-only backend', () => {

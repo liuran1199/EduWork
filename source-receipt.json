@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-29T04:54:46.100Z",
-  "fileSetSHA256": "043d97396548ce000ad9d480c5331a655507485a2a3e144029ebf7f51b4cf1e2",
+  "createdAt": "2026-12-29T05:01:24.709Z",
+  "fileSetSHA256": "cad6ac4f5c1969973bd09d5caa8afb74123b88646edfd44b51d927f5b38ac248",
   "files": [
     {
       "path": ".gitattributes",
@@ -1129,7 +1129,7 @@
     },
     {
       "path": "dsh-electron/scripts/build-shell.mjs",
-      "sha256": "7614cba1b78d314339a3729067b0c25f75aa19c67d7e33565f447c65aba5889d"
+      "sha256": "8aca3e53628712957275841b845e6924ae8ecd65cd8ce677f9fb5245dedad3c6"
     },
     {
       "path": "dsh-electron/scripts/create-macos-archive.mjs",
@@ -1813,7 +1813,7 @@
     },
     {
       "path": "dsh-electron/tests/update-notice.test.mjs",
-      "sha256": "6f9fdfafe78c7f4c0ad40c9af49c56ac2a935c6046749803bff7486052cf4f4f"
+      "sha256": "b19ffa31ec839fa3759399228ae72255a0b09255a761ddd255d5ce592f16e19b"
     },
     {
       "path": "dsh-electron/tests/update-observer.test.mjs",
