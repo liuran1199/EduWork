@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-29T05:01:28.010Z",
-  "fileSetSHA256": "0992c9c012dce554ab11e7ce14baf1c339959c56ab22c4efb0b1845dddfdbc2a",
+  "createdAt": "2026-12-29T07:44:36.244Z",
+  "fileSetSHA256": "d697d346e0450626c7558453e7f3fd141bf7677cdd5b64a68413ce8c4255d49b",
   "files": [
     {
       "path": ".gitattributes",
@@ -25085,7 +25085,7 @@
     },
     {
       "path": "scripts/assemble-pinned-dsh-source-product.mjs",
-      "sha256": "d1a080ea0caf18307af6fd08a7557236f724a451de79e9c1a8ab0974462bd4db"
+      "sha256": "54a717fbe850a122b173e0d506593cfbb8169aacd96cd319989d11f924d5e0cb"
     },
     {
       "path": "scripts/assemble-windows-installed-candidate.mjs",
@@ -25225,11 +25225,11 @@
     },
     {
       "path": "scripts/dsh030/bundle-source.mjs",
-      "sha256": "8fafe9fef6fe8c0a705a06c0062a543894244fdfd191ff32c13f3440cdfcd9ed"
+      "sha256": "61282ad4ee713810e01b97afe65cb8be039918a7e525142af4e7587edc5de2b8"
     },
     {
       "path": "scripts/dsh030/check.mjs",
-      "sha256": "df4a7845e57ddd5f63f4154ecade054b5ba0e00e74a59a5fa2e5d1fc565652c9"
+      "sha256": "59c3a177ed7577df8a11c62fa38193afd5e2dcc6df42a4632f03d01e581d7f05"
     },
     {
       "path": "scripts/dsh030/check.test.mjs",
@@ -25245,7 +25245,7 @@
     },
     {
       "path": "scripts/dsh030/desktop-payload.mjs",
-      "sha256": "76d421b2f414c8a2f98349c64f84e0e513b72abb5ff87807aa94b065e43626b7"
+      "sha256": "aeaf7f195a9daf81c1616dac830eb03fca8ae3292e4bd076ca8fb1f1db230a0a"
     },
     {
       "path": "scripts/dsh030/desktop-smoke.mjs",
@@ -25628,6 +25628,18 @@
       "sha256": "41603278921a59516ada65c9dd5d862aa7bf6528c6c69f52a3157b1b34a103bf"
     },
     {
+      "path": "scripts/patch-dsh-app-boot-resolution-runtime.mjs",
+      "sha256": "b7a98276190392cfdb080c9a70748e2c12b6971c102af5ae705ca4f8fbdd123f"
+    },
+    {
+      "path": "scripts/patch-dsh-hmr-startup-runtime.mjs",
+      "sha256": "7ea71359da1bd513bf379be47ac835e58a8215c2fd980a6fa10d58a7f2b5f2cf"
+    },
+    {
+      "path": "scripts/patch-dsh-plugin-inventory-runtime.mjs",
+      "sha256": "a7cac316d98a57d08e645c638c4cf858fe10dbb498f8899a85d5b289c9105528"
+    },
+    {
       "path": "scripts/patch-eduwork-source-reproducibility.mjs",
       "sha256": "7131a5ab4a618b6443d412f0f378d5f59d8e2fcb3055e645233ca070de66b774"
     },
@@ -25874,6 +25886,10 @@
     {
       "path": "scripts/test/distribution-config-patches.test.mjs",
       "sha256": "4175f2b3018be46874346b8a39c78640a5c22bceec06e59eb86f3aa6277f37c8"
+    },
+    {
+      "path": "scripts/test/dsh-startup-runtime.test.mjs",
+      "sha256": "675bd69ee6cb9130a7d8bfaa2510a7f1d15b57e1233b1f3eb1830e37fa814b9a"
     },
     {
       "path": "scripts/test/edition-client.test.mjs",
