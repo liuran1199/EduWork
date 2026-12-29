@@ -19,7 +19,9 @@ export class ExtensionsController {
     const sequence = ++this.sequence
     this.patch({ loading: true })
     try {
-      const result = await this.manager.listBundles()
+      // DSH 0.3 Remote checks positional argument counts. Pass the explicit
+      // empty options object even though the native option is optional.
+      const result = await this.manager.listBundles({})
       if (!result.ok) throw Error('list failed')
       if (sequence !== this.sequence || this.disposed) return
       const rows = this.catalog.flatMap(entry => {
@@ -47,6 +49,15 @@ export class ExtensionsController {
     // after a transport reset. Read the native selection back in either case.
     await this.refresh()
     this.patch({ busy: false, notice, error: error || this.state.error })
+  }
+  /** Opt-in starter pack: enable only the missing, actionable rows. */
+  async enablePack(names) {
+    if (this.disposed) return
+    for (const name of names) {
+      const row = this.state.rows.find(item => item.name === name)
+      if (!row || row.enabled || row.error || row.readOnlyReason) continue
+      await this.setEnabled(name, true)
+    }
   }
   dispose() { this.disposed = true; ++this.sequence; this.listeners.clear() }
 }

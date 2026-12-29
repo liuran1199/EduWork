@@ -8,6 +8,10 @@ import React from 'react'
 export const MODEL_SAFETY_NOTICE = '当前正在使用校外模型，请注意数据安全'
 export const MODEL_SAFETY_DETAIL = '请勿输入涉密内容、敏感个人信息或不宜外传的内容。'
 export const MODEL_SAFETY_HEIGHT = 36
+// Short composer label. The original MODEL_SAFETY_NOTICE is kept verbatim for
+// the top banner and the hint's accessible name/title.
+export const MODEL_SAFETY_COMPOSER_NOTICE = '校外模型'
+const MODEL_SAFETY_FULL_HINT = `${MODEL_SAFETY_NOTICE}。${MODEL_SAFETY_DETAIL}`
 
 const h = React.createElement
 const useBoundary = boundary => React.useSyncExternalStore(
@@ -101,10 +105,15 @@ export function ModelSafetyComposerHint({ boundary }) {
   if (!state.external) return null
   return h('span', {
     'data-jdwork-model-safety-hint': '',
-    title: MODEL_SAFETY_DETAIL,
+    role: 'note',
+    'aria-label': MODEL_SAFETY_FULL_HINT,
+    title: MODEL_SAFETY_FULL_HINT,
     style: {
       display: 'inline-flex', alignItems: 'center', gap: 4, marginRight: 8,
+      flex: '0 1 auto', minWidth: 0, maxWidth: '100%', overflow: 'hidden',
       color: '#7A5600', fontSize: 12, lineHeight: '18px', whiteSpace: 'nowrap',
     },
-  }, h(WarningIcon, { size: 14 }), MODEL_SAFETY_NOTICE)
+  }, h(WarningIcon, { size: 14 }),
+  h('span', { style: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
+    MODEL_SAFETY_COMPOSER_NOTICE))
 }
