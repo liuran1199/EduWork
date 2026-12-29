@@ -40,6 +40,7 @@ import { startPortableUpdates, portableStartupUpdateConfiguration, resolveUpdate
 import { startMacSparkleUpdates, editableMacUpdateConfiguration } from './mac-sparkle-updates.mjs'
 import { startInstalledUpdates } from './installed-updates.mjs'
 import { linuxReleaseChecks, startLinuxUpdates } from './linux-updates.mjs'
+import { linuxUpdateNotice, startLinuxUpdateNotice } from './update-notice.mjs'
 import { softwareUpdateControl, updatesWhenEnabled } from './software-update-control.mjs'
 import { workbenchAction } from './workbench-support.mjs'
 import { desktopLogger } from './desktop-log.mjs'
@@ -78,6 +79,7 @@ let mainWindowPresented = false
 let startupMessage = ''
 let portableUpdates
 let softwareUpdates
+let linuxSoftwareNotice
 let flushPendingSettings = () => {}
 let contentUpdates, managedContent = {}
 export const productUpdateObserver = createProductUpdateObserver({
@@ -483,10 +485,17 @@ async function prepareDesktop() {
       updates: updatesWhenEnabled(user.updates), prior: priorUpdates, version: settings.productVersion, distribution: settings.distribution }), bundled: settings.updates, publisher: trustedUpdates?.updates })
   let migration
   const manualLinux = process.platform === 'linux' && linuxReleaseChecks(settings, user.updates)
-  const software = await softwareUpdateControl({dataRoot:paths.updateDataRoot,version:settings.productVersion,manualDownload:manualLinux,
-    policy:contentUpdates.policy,defaultEnabled:user.updates.provider!=='disabled',
-    supported:process.platform==='darwin'?settings.macSparkle?.enabled===true:manualLinux || process.platform==='win32' && (settings.dataLayout!=='installed' || existsSync(join(process.resourcesPath,'app-update.yml'))),onPolicy:saveUpdatePolicy,
-    start:({policy,applyScheduled})=>manualLinux
+  // Edition-owned read-only notice (UOS): show a new manual-download test build
+  // without enabling any installer, download, elevation or Windows feed.
+  linuxSoftwareNotice = process.platform === 'linux' ? linuxUpdateNotice(settings) : null
+  const manualDownloadLinux = manualLinux || Boolean(linuxSoftwareNotice)
+  const software = await softwareUpdateControl({dataRoot:paths.updateDataRoot,version:settings.productVersion,manualDownload:manualDownloadLinux,
+    policy:contentUpdates.policy,defaultEnabled:linuxSoftwareNotice ? true : user.updates.provider!=='disabled',
+    supported:process.platform==='darwin'?settings.macSparkle?.enabled===true:manualDownloadLinux || process.platform==='win32' && (settings.dataLayout!=='installed' || existsSync(join(process.resourcesPath,'app-update.yml'))),onPolicy:saveUpdatePolicy,
+    start:({policy,applyScheduled})=>linuxSoftwareNotice
+      ? startLinuxUpdateNotice({ version: settings.productVersion, policy, distribution: settings.distribution,
+        notice: linuxSoftwareNotice, fetcher: (url, options) => net.fetch(url, options), openExternal: url => shell.openExternal(url) })
+      : manualLinux
       ? startLinuxUpdates({ version: settings.productVersion, policy, onPolicy: saveUpdatePolicy,
         fetcher: (url, options) => net.fetch(url, options), openExternal: url => shell.openExternal(url) })
       : process.platform==='darwin'
@@ -656,7 +665,19 @@ export async function desktopReady(shouldContinue = () => true) {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('eduwork:boot-brand', desktopBootBrand())
   desktopPet?.start()
   softwareUpdates?.startBackground({ online: () => net.isOnline(), quitting: isQuitting, powerMonitor,
+    ...(linuxSoftwareNotice ? { interval: linuxSoftwareNotice.intervalHours * 60 * 60 * 1000 } : {}),
     diagnose: message => desktopHostLog(`[desktop:updates] ${message}\n`) })
+  if (linuxSoftwareNotice) {
+    // The shared scheduler normally waits one interval before its first check.
+    // A notice is useful at launch, so issue one queued background check after
+    // a short non-blocking delay. It then observes the normal interval.
+    const initial = setTimeout(() => {
+      void softwareUpdates?.action('check-updates-background')
+        .then(status => productUpdateObserver.record(status))
+        .catch(error => desktopHostLog(`[desktop:updates] initial notice check failed (${error?.message ?? 'unknown'})\n`))
+    }, linuxSoftwareNotice.initialDelaySeconds * 1000)
+    initial.unref?.()
+  }
   if (portableUpdates) void portableUpdates.action('check-updates-background')
     .then(status => productUpdateObserver.record(status)).catch(()=>{})
 }

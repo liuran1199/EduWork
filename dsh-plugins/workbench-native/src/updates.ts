@@ -215,19 +215,19 @@ export function UpdatePanel({controller, settings = false, header = false}) {
  // A Windows delta checks the installed files it reuses before it is ready.
  const verifying=state==='downloading'&&s?.downloadStage==='verifying'
  const progress=percent(s),determinate=verifying?s.totalFiles>0:state==='downloading'&&s?.downloadStage!=='extracting'&&s?.totalBytes>0
- const message=state==='available'?`发现新版本 ${s.latestVersion}`:verifyingPackage?'正在校验安装包…':verifying?'正在校验本机文件':state==='downloading'?`${s?.downloadStage==='extracting'?'正在准备安装':'正在下载'}${s?.latestVersion ? ` ${s.latestVersion}` : ''}`:state==='checking'?'正在检查更新…':state==='switching'?'正在切换更新渠道…':state==='applying'?'正在退出并安装更新…':state==='installed'?'更新已完成':state==='up_to_date'?'当前已是最新版本':null
+  const message=state==='available'?`发现新版本 ${s.latestVersion}${s.releaseDate?` · 发布日期 ${s.releaseDate}`:''}`:verifyingPackage?'正在校验安装包…':verifying?'正在校验本机文件':state==='downloading'?`${s?.downloadStage==='extracting'?'正在准备安装':'正在下载'}${s?.latestVersion ? ` ${s.latestVersion}` : ''}`:state==='checking'?'正在检查更新…':state==='switching'?'正在切换更新渠道…':state==='applying'?'正在退出并安装更新…':state==='installed'?'更新已完成':state==='up_to_date'?(s?.upToDateMessage||'当前已是最新版本'):null
  const alert=statusError||(!busy&&(error||s?.error))
  const showProgress=!statusError&&s?.enabled!==false&&['checking','downloading','verifying','applying'].includes(state)
  const checkDisabled=!statusError&&(locked||!enabled)
  const check=h('button',{type:'button',style:{...button,flexShrink:0,...(header?{minWidth:108,background:'transparent',fontWeight:500}:{}),...(checkDisabled?disabledStyle:{})},disabled:checkDisabled,onClick:statusError?controller.retry:()=>controller.run('check-updates')},statusError?'重试读取状态':state==='checking'?'检查中…':!softwareEnabled&&c?.enabled?'检查内容更新':'检查更新')
  if(settings&&status?.shell==='web')return null
  if(header)return h('div',{'data-about-check':true,style:{textAlign:'center'}},check,
-  !alert&&softwareEnabled&&state==='up_to_date'&&h('p',{role:'status',style:note},'已是最新版本'))
+   !alert&&softwareEnabled&&state==='up_to_date'&&h('p',{role:'status',style:note},s?.upToDateMessage||'已是最新版本'))
  const aboutSwitch=(label,checked,disabled,action,hint)=>h('label',{'data-update-row':true},
   h('span',null,label,hint&&h('p',{style:note},hint)),
   h('input',{type:'checkbox',role:'switch','aria-label':label,checked:Boolean(checked),disabled,onChange:e=>controller.run((e.target.checked?'enable-':'disable-')+action)}))
  const content=c?.enabled&&h(ContentPanel,{controller,content:c,working:working||migration?.busy,settings})
- const channelHint=s?.manualDownload&&policy==='development'?'仅检查开发预览版，切换渠道不会降级。':policy==='development'?'接收开发预览版和版本号更高的公测稳定版。':'只接收公测稳定版，切换渠道不会降级。'
+  const channelHint=s?.channelHint||(s?.manualDownload&&policy==='development'?'仅检查开发预览版，切换渠道不会降级。':policy==='development'?'接收开发预览版和版本号更高的公测稳定版。':'只接收公测稳定版，切换渠道不会降级。')
  return h('div',{'data-eduwork-update-panel':true},
   settings?h(React.Fragment,null,
    h('h4',{'data-update-title':true},'更新设置'),
@@ -238,7 +238,7 @@ export function UpdatePanel({controller, settings = false, header = false}) {
    :h(React.Fragment,null,
   h('div',{style:row},
    h('div',{style:{minWidth:0}},
-    h('div',{style:{fontSize:14}},s?.manualDownload?'Linux 应用更新':(s?.nativeUpdater||s?.nativeUI)?'macOS 应用更新':'自动更新'),
+    h('div',{style:{fontSize:14}},s?.manualDownload?(s?.manualDownloadTitle||'Linux 应用更新'):(s?.nativeUpdater||s?.nativeUI)?'macOS 应用更新':'自动更新'),
     h('p',{style:{...note,overflowWrap:'anywhere'}},status?.version?`当前版本 ${status.version}`:'读取当前版本…'),
     h('p',{style:note},!status?'正在读取更新状态…':s?.canToggle===false?status.message
      :softwareEnabled?'启动时在后台检查，发现新版本后提示。':c?.enabled?'软件更新已关闭，内容更新不受影响。':'软件更新已关闭。')),
@@ -262,10 +262,10 @@ export function UpdatePanel({controller, settings = false, header = false}) {
      onKeyDown:e=>{if(locked||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?0:e.key==='End'?1:1-index;e.currentTarget.parentElement.children[next].focus();void setPolicy(channels[next][0])},
     },label))),
    (!settings||s?.manualDownload)&&h('p',{style:{...note,marginTop:8}},channelHint)),
-  s?.manualDownload&&softwareEnabled&&h('p',{style:{...note,marginTop:8}},'请在 GitHub 下载新版 AppImage，赋予执行权限，退出旧版后运行新文件。会话和设置保存在用户目录中。'),
+  s?.manualDownload&&softwareEnabled&&h('p',{style:{...note,marginTop:8}},s?.manualDownloadHelp||'请在 GitHub 下载新版 AppImage，赋予执行权限，退出旧版后运行新文件。会话和设置保存在用户目录中。'),
   !statusError&&message&&!(settings&&state==='up_to_date')&&s?.enabled!==false&&h('div',{style:{...row,alignItems:'center',marginTop:12}},
    h('span',{role:'status','aria-live':'polite',style:{fontSize:12,color:secondary}},message),
-   state==='available'&&s&&h('button',{type:'button',style:{...primary,...(s.busy||migration?.busy?disabledStyle:{})},disabled:s.busy||migration?.busy,onClick:()=>controller.run('download-update')},s.manualDownload?'前往 GitHub 下载':'下载更新')),
+   state==='available'&&s&&h('button',{type:'button',style:{...primary,...(s.busy||migration?.busy?disabledStyle:{})},disabled:s.busy||migration?.busy,onClick:()=>controller.run('download-update')},s.manualDownload?(s.downloadActionLabel||'前往 GitHub 下载'):'下载更新')),
   !statusError&&s?.migrationMode==='upgrade'&&h('p',{style:note},'此次更新会切换到标准安装版，保留原便携目录。若安装版已有数据，需要选择如何处理，数据不会自动合并。'),
   showProgress&&h('div',null,
    h('style',null,progressAnimation),
@@ -301,7 +301,7 @@ export function UpdatePanel({controller, settings = false, header = false}) {
    h('summary',{'data-content-summary':true},contentTitle(c),
     h('span',{'data-content-status':true},c.state==='current'?'已是最新版本':c.state==='error'?'检查失败':c.state==='ready'?'待重启':c.state==='available'?'有可用更新':'')),
    content):content,
-  s?.releaseNotesURL&&h('a',{href:s.releaseNotesURL,target:'_blank',rel:'noopener noreferrer',style:{...button,display:'inline-block',marginTop:12}},'查看发行说明'),
+  s?.releaseNotesURL&&h('a',{href:s.releaseNotesURL,target:'_blank',rel:'noopener noreferrer',style:{...button,display:'inline-block',marginTop:12}},s?.releaseNotesLabel||'查看发行说明'),
   status?.url&&h('a',{href:status.url,target:'_blank',rel:'noopener noreferrer',style:{...button,display:'inline-block',marginTop:12}},'打开下载页面'))
 }
 export function UpdateFooter({controller,wide=true}) {
@@ -363,4 +363,3 @@ export function UpdateFooter({controller,wide=true}) {
     h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:18}},h('h2',{style:{fontSize:20,margin:0}},'更新'),h('button',{type:'button','aria-label':'关闭更新面板','data-update-close':true,disabled:verifyingPackage&&!s?.migrationMode&&!statusError,onClick:controller.close,style:button},'×')),
     h(UpdatePanel,{controller}))),document.body))
 }
-

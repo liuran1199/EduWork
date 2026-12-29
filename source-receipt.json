@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-29T03:46:32.313Z",
-  "fileSetSHA256": "bf706fdce31d55810a62eae0c50d3311556a7d43ee45787baca704fe228f70ee",
+  "createdAt": "2026-12-29T04:54:46.100Z",
+  "fileSetSHA256": "043d97396548ce000ad9d480c5331a655507485a2a3e144029ebf7f51b4cf1e2",
   "files": [
     {
       "path": ".gitattributes",
@@ -1097,15 +1097,15 @@
     },
     {
       "path": "dsh-electron/README_EN.md",
-      "sha256": "ef6d152600c26e7d2815cbd8591ea35ba351c85977506295185fc2bc152ff78b"
+      "sha256": "d0774f0ae10c49e18c62fbba3a11b86555ed8589b2715601ac7788dd0198abcb"
     },
     {
       "path": "dsh-electron/README.md",
-      "sha256": "cf7a3b77c81658e779f24f34cb922b7c27d2380227515a1efea0f3ad5b099b3b"
+      "sha256": "6aca3492e0681aeddb5fdbfd8ff03d1210826af2824112f849609078c928cd83"
     },
     {
       "path": "dsh-electron/scripts/assemble-linux.mjs",
-      "sha256": "ba5750c6aa2d1368729076dcd2dbbddf2f805bfcce465c63689966a2b35c63df"
+      "sha256": "ad9faeaf499514cf11620a090f8a1aac9b422e57e85fad9e9703671dc7733013"
     },
     {
       "path": "dsh-electron/scripts/assemble-macos.mjs",
@@ -1405,7 +1405,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "d27e6a5bcda75914e2369a75852603714582f1cedf4e58cb53821340ff7d479d"
+      "sha256": "bd8953482d3eadaf6869c55eede0a23b12583ffc9a0ff4d67072277493c2e63e"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1478,6 +1478,10 @@
     {
       "path": "dsh-electron/src/update-coordinator.mjs",
       "sha256": "86fe0e2a76f80daf3d849ac1e05f085514d2334480082679a3d92e1237ab8e61"
+    },
+    {
+      "path": "dsh-electron/src/update-notice.mjs",
+      "sha256": "dee1dd5810d7c301f2f04fde85459d93b7bb78090b1d98337fa1936b49952ea1"
     },
     {
       "path": "dsh-electron/src/update-observer.mjs",
@@ -1806,6 +1810,10 @@
     {
       "path": "dsh-electron/tests/update-channel-migration.test.mjs",
       "sha256": "56e250c86e9e377a6b25fcad30a40fd751675333acc0b9089998948d51ab6b42"
+    },
+    {
+      "path": "dsh-electron/tests/update-notice.test.mjs",
+      "sha256": "6f9fdfafe78c7f4c0ad40c9af49c56ac2a935c6046749803bff7486052cf4f4f"
     },
     {
       "path": "dsh-electron/tests/update-observer.test.mjs",
@@ -3829,7 +3837,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/src/updates.ts",
-      "sha256": "2fe0327659f1c5c1730b1913143c32584a345019654f156c00a039fee906a1c3"
+      "sha256": "b7ff2f2c302fc36388d55cb60b7c02039c20a798590d5e96fd89e6a22b3a50cf"
     },
     {
       "path": "dsh-plugins/workbench-native/test/about-browser.mjs",
@@ -3893,7 +3901,7 @@
     },
     {
       "path": "dsh-plugins/workbench-native/test/updates.test.mjs",
-      "sha256": "1075104f66f5272f51b9b50a22b59d270be74b3f6e811c9addaabe36ff4cf48b"
+      "sha256": "0cf358b4b503b75ca68cc3b2ee5cffd9aa53f8b6187fd5c36bc84083cdebebd4"
     },
     {
       "path": "dsh-plugins/workbench-native/test/window-drag.electron.mjs",
@@ -25745,7 +25753,7 @@
     },
     {
       "path": "scripts/prepare-pinned-dsh-product.mjs",
-      "sha256": "59cdfa8c27b0083695c300550cbbc45046347b1162e402ba14c24839e0c1e3e3"
+      "sha256": "abd68b78aa429c084750fb6bee8b00f3aaf717efa932e8240d495877cd21f926"
     },
     {
       "path": "scripts/prepare-windows-portable-extractor.ps1",

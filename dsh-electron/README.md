@@ -43,6 +43,8 @@ node scripts/ci-eduwork-windows-release.mjs --core-root . --edition-root . --dis
 
 启用软件更新后，客户端启动时检查一次，运行期间默认每 4 小时检查新版，驻留托盘时也生效。睡眠唤醒时会判断是否需要补查；网络状态在主进程每分钟读取一次，恢复联网后补做已到期或失败的检查。失败后有限退避重试，短时间的重复触发会合并。正在下载、等待安装或退出时暂停自动检查；关闭软件更新开关后停止自动检查，手动检查入口保持原有行为。配置和 Skills 更新继续使用各自的开关与检查流程。
 
+机构版可在打包的桌面设置中提供 `linuxUpdateNotice`（`manifestURL`、`downloadPageURL`，以及可选的 `intervalHours`/`initialDelaySeconds`）。这是 Linux 专属的只读提醒后端：启动后延迟检查、默认每 24 小时一次，严格按 `X.Y.Z-dev.YYYYMMDD.N` 数字比较静态清单版本；发现新版只显示提示并打开配置的官方 HTTPS 下载页，不下载安装包、不安装、不重启、不申请提权。该配置由机构发行装配写入并随包校验收据锁定，用户更新覆盖不能提供或替换清单/下载地址；它不读取 Windows 更新源，也不通过内容更新通道下发代码。
+
 任务提醒与托盘待处理菜单见[桌面通知](../docs/DESKTOP_NOTIFICATIONS.md)。事件处理由公版实现，机构版共用；原生通知需按平台验收。
 
 Electron 默认数据为 `<安装目录>/data/<发行名>-electron/{dsh,browser,logs}`，系统加密凭据单独保存在 browser 目录；Wails 使用 `<安装目录>/data/<发行名>-wails/dsh` 与独立 Windows Credential Manager 命名空间。关闭程序后可以移动整个目录，已登记的外部工作区原文件位置仍需有效。直接解压启动不会扫描旧数据；从 Go 过渡版的经过校验的更新握手启动时，会导入当前 Go 数据目录，两壳不同时写同一份会话库。

@@ -78,6 +78,10 @@ if(values.edition){
   }
   Object.assign(identity,{distribution:distribution.id,brand:distribution.brand,capabilities:distribution.capabilities,
     editionCommit:execFileSync('git',['rev-parse','HEAD'],{cwd:edition,encoding:'utf8',windowsHide:true}).trim(),sourcePackages:[...identity.sourcePackages,...entries.map(entry=>entry.name)]})
+  // Optional edition-owned, read-only Linux update notice configuration. It is
+  // copied into the packaged desktop settings by assemble-linux; no user input
+  // or remote manifest can supply URLs or enable an installer.
+  if(distribution.linuxUpdateNotice!==undefined) identity.linuxUpdateNotice=distribution.linuxUpdateNotice
   const skillRoot=join(product,'skills')
   for(const skill of distribution.skills??[]){
     if(skill.replace!==true) continue
