@@ -72,6 +72,34 @@ test('Linux About and the update dialog open the release page without promising 
   assert.deepEqual(actions, ['download-update','download-update'])
 })
 
+test('an edition-configured read-only notice can provide its own labels, date and official download text', () => {
+  const { UpdatePanel } = loadUpdates(render, undefined, (_, snapshot) => snapshot())
+  const legal = 'https://jdwork.invalid/download'
+  const update = { enabled: true, canToggle: true, manualDownload: true, policy: 'development', state: 'available',
+    latestVersion: '0.1.0-dev.20261229.4', releaseDate: '2026-12-29', manualDownloadTitle: '应用更新提醒',
+    manualDownloadHelp: '请前往官方下载页下载新版安装包；不会自动下载或安装。', downloadActionLabel: '前往官方下载页',
+    releaseNotesURL: legal, releaseNotesLabel: '查看更新说明', upToDateMessage: '当前已是最新测试版',
+    channelHint: '仅检查已发布的 UOS 测试版；手动检查不受自动检查间隔限制。' }
+  const status = { shell: 'electron', url: legal, update }
+  const actions = []
+  const controller = { getSnapshot: () => ({ status }), run: action => actions.push(action) }
+  const about = UpdatePanel({ controller, settings: true })
+  assert.equal(find(about, node => node.children?.includes('应用更新提醒')), undefined)
+  assert.ok(find(about, node => node.children?.some(child => typeof child === 'string' && child.includes('不会自动下载或安装'))))
+  assert.ok(find(about, node => node.children?.some(child => typeof child === 'string' && child.includes('手动检查不受自动检查间隔限制'))))
+  const panel = UpdatePanel({ controller, settings: false })
+  assert.ok(find(panel, node => node.children?.includes('应用更新提醒')))
+  assert.ok(find(panel, node => node.children?.some(child => typeof child === 'string' && child.includes('发布日期 2026-12-29'))))
+  assert.equal(updateButton(panel, '前往 GitHub 下载'), undefined)
+  updateButton(panel, '前往官方下载页').props.onClick()
+  assert.ok(find(panel, node => node.children?.includes('查看更新说明')))
+  assert.ok(find(panel, node => node.children?.includes('打开下载页面')))
+  update.state = 'up_to_date'
+  const upToDate = UpdatePanel({ controller, settings: false })
+  assert.ok(find(upToDate, node => node.children?.includes('当前已是最新测试版')))
+  assert.deepEqual(actions, ['download-update'])
+})
+
 for (const result of ['saved', 'checked', 'rejected', 'unchanged']) {
   test(`About only checks a preview channel acknowledged by the Host (${result})`, async t => {
     t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })

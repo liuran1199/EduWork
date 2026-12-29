@@ -94,6 +94,10 @@ export async function assembleLinux({ product, shellBuild, electronRuntime, outp
     config.updateChannel = config.updates.defaultPolicy
   }
   if (identity.sourceAlpha && identity.automaticUpdates !== true) { config.sourceAlpha = true; config.appId += '.alpha' }
+  if (identity.linuxUpdateNotice !== undefined) {
+    if (releaseChecks) throw new Error('Linux update notice and public GitHub release checks are mutually exclusive')
+    config.linuxUpdateNotice = identity.linuxUpdateNotice
+  }
   await writeJSON(join(app, 'eduwork.desktop.json'), config)
 
   await rename(join(output, 'electron'), join(output, 'eduwork.bin'))
@@ -112,7 +116,7 @@ export async function assembleLinux({ product, shellBuild, electronRuntime, outp
   await writeText(join(output, 'README.txt'), [
     `${name} — Linux ${target.arch} Electron candidate ${version}`, '',
     `Run ./eduwork from this directory. AppImage packages keep application files read-only and store user data under ~/.config/${identity.distribution}-electron.`,
-    'Software updates are disabled for this Linux prototype.',
+    'Automatic installation is disabled for this Linux build. An edition may configure a read-only notice that opens its official download page.',
     'Electron sandboxing stays enabled. User namespaces and a working Secret Service are required.',
     'If sandbox startup is denied, ask your administrator for an application-specific AppArmor userns policy. Do not disable the sandbox or global host protections.',
   ].join('\n'))
