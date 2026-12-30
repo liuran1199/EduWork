@@ -21,7 +21,7 @@ const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 export const candidatePath = 'third_party/dsh/candidate-v0.3.0-rc.4'
 export const candidate = fileURLToPath(new URL('../../' + candidatePath + '/', import.meta.url))
 
-export async function verifyRuntime(runtime, { desktop = false } = {}) {
+export async function verifyRuntime(runtime, { desktop = false, appBootPatch } = {}) {
   const lock = await json(join(candidate, 'LOCK.json'))
   const receipt = await json(join(runtime, '.chatecnu-dsh-runtime.json'))
   assert.equal(receipt.source, 'npm-lock', 'Expected an isolated npm Runtime')
@@ -42,7 +42,7 @@ export async function verifyRuntime(runtime, { desktop = false } = {}) {
     assert.equal(pkg.name, '@deepseek-ai/' + name)
     assert.equal(pkg.version, lock.packageVersion, 'Unexpected version for ' + name)
   }
-  const adapted = verifyBundleSource(await readFile(join(runtime, bootEntry)), receipt.compatibilityPatches)
+  const adapted = verifyBundleSource(await readFile(join(runtime, bootEntry)), appBootPatch ? [...receipt.compatibilityPatches, appBootPatch] : receipt.compatibilityPatches)
   assert.equal(adapted, desktop, desktop ? 'Use prepare-desktop-runtime.mjs for this check' : 'Expected the original Web Runtime')
   assert.deepEqual(receipt.compatibilityPatches, desktop ? [bundlePatch, ...desktopFixes] : [], 'Unexpected Runtime patches')
   for (const fix of desktopFixes) {

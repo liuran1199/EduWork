@@ -2,6 +2,7 @@
 // profile copy. Remove this adaptation when upstream unifies both selections.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { dshAppBootResolutionPatch } from '../patch-dsh-app-boot-resolution-runtime.mjs'
 
 export const bootEntry = 'node_modules/@deepseek-ai/dsh-app-boot/lib/index.js'
 export const bundlePatch = Object.freeze({
@@ -60,6 +61,15 @@ export function adaptBundleSource(bytes) {
 export function verifyBundleSource(bytes, patches) {
   const desktop = patches?.find(patch => patch.id === bundlePatch.id)
   if (desktop) assert.deepEqual(desktop, bundlePatch, 'Unexpected desktop patch receipt')
-  assert.equal(digest(bytes), desktop ? bundlePatch.afterSHA256 : bundlePatch.beforeSHA256, 'Unexpected app-boot bytes')
+  // The desktop product applies the reviewed startup patch on top of the bundle
+  // adaptation; when its receipt is present it names the exact bytes expected.
+  const startup = patches?.find(patch => patch.id === dshAppBootResolutionPatch.id)
+  if (startup) {
+    assert.ok(desktop, 'The app-boot startup patch requires the desktop bundle adaptation')
+    const { afterSHA256, ...identity } = startup
+    assert.deepEqual(identity, dshAppBootResolutionPatch, 'Unexpected app-boot startup patch receipt')
+  }
+  const expected = startup ? startup.afterSHA256 : desktop ? bundlePatch.afterSHA256 : bundlePatch.beforeSHA256
+  assert.equal(digest(bytes), expected, 'Unexpected app-boot bytes')
   return Boolean(desktop)
 }

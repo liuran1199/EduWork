@@ -15,6 +15,9 @@ import { patchPermissionIconsRuntime } from './patch-permission-icons-runtime.mj
 import { patchChatUserContentRuntime } from './patch-chat-user-content-runtime.mjs'
 import { patchOidcImageBudgetRuntime } from './patch-oidc-image-budget-runtime.mjs'
 import { patchOidcEduCategoryRuntime } from './patch-oidc-edu-category-runtime.mjs'
+import { patchDshHmrStartupRuntime } from './patch-dsh-hmr-startup-runtime.mjs'
+import { patchDshAppBootResolutionRuntime } from './patch-dsh-app-boot-resolution-runtime.mjs'
+import { patchDshPluginInventoryRuntime } from './patch-dsh-plugin-inventory-runtime.mjs'
 import { verifyRuntime } from './dsh030/check.mjs'
 import { copyPlugins } from './dsh030/prepare-product.mjs'
 import { adaptPrivateManifest, checkDevelopmentPlugins, installExtras, prepareDevelopmentRenderer, verifyInstalledPlugins } from './dsh030/product-inputs.mjs'
@@ -76,6 +79,13 @@ const runtimePatches = [
   await patchPermissionIconsRuntime(modules),
   ...oidcImageBudgetPatches,
   ...oidcEduCategoryPatches,
+  // Startup latency: skip the redundant first HMR recompose, resolve each
+  // installation directory once per compiled resolution (Windows realpath
+  // cost), cache settled plugin display metadata, and let other requests run
+  // between the inventory's per-entry metadata reads.
+  await patchDshHmrStartupRuntime(modules),
+  await patchDshAppBootResolutionRuntime(modules),
+  await patchDshPluginInventoryRuntime(modules),
 ]
 const exists = async path => access(path).then(() => true, () => false)
 // Published packages were copied from the locked npm dependencies above.

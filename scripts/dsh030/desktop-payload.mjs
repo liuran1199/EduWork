@@ -8,6 +8,9 @@ import { remotionBundlerPatch } from '../patch-remotion-bundler-runtime.mjs'
 import { remotionRendererPatch } from '../patch-remotion-renderer-runtime.mjs'
 import { oidcImageBudgetPatchReceipts } from '../patch-oidc-image-budget-runtime.mjs'
 import { oidcEduCategoryPatchReceipts } from '../patch-oidc-edu-category-runtime.mjs'
+import { dshHmrStartupPatch } from '../patch-dsh-hmr-startup-runtime.mjs'
+import { dshAppBootResolutionPatch } from '../patch-dsh-app-boot-resolution-runtime.mjs'
+import { dshPluginInventoryPatch } from '../patch-dsh-plugin-inventory-runtime.mjs'
 import { writeJSON } from '../lib/build-util.mjs'
 import { candidate, verifyRuntime } from './check.mjs'
 import { digest, expectedWindowsPlugins, verifyDevelopmentRenderer } from './product-inputs.mjs'
@@ -39,6 +42,9 @@ export async function verifyDesktopPatches(modules, identity) {
     { ...permissionIconsPatch, afterSHA256: '0da496fc4418e753ea80ec727804c334f26ab638be2a6cbc5f61d7c5a6c14129' },
     ...oidcImageBudgetPatchReceipts,
     ...oidcEduCategoryPatchReceipts,
+    { ...dshHmrStartupPatch, afterSHA256: 'bb8f80abf7ecaa479b45aef7adb3adddaca3a7be249712cfc8be0b216a43514f' },
+    { ...dshAppBootResolutionPatch, afterSHA256: '2b8212b0051f30a341d68425f2ca8924e9f58784c933aa018b5f20c471fa7c46' },
+    { ...dshPluginInventoryPatch, afterSHA256: '6af709e93f54591f2cfb856cb8b4520995f4fc0e6b96871d66df36bea7c4eb83' },
   ]
   assert.deepEqual(receipts.slice(split), expected, 'Unexpected desktop patch receipt')
   for (const patch of expected) {
@@ -49,7 +55,8 @@ export async function verifyDesktopPatches(modules, identity) {
 }
 
 export async function verifyDesktopPlugins(product, identity, platform) {
-  await verifyRuntime(join(product, 'd'), { desktop: true })
+  const appBootPatch = identity.runtimePatches.find(patch => patch.id === dshAppBootResolutionPatch.id)
+  await verifyRuntime(join(product, 'd'), { desktop: true, ...(appBootPatch ? { appBootPatch } : {}) })
   await verifyDesktopPatches(join(product, 'd/node_modules'), identity)
   return expectedWindowsPlugins(product, identity, platform)
 }
