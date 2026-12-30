@@ -6,8 +6,6 @@ import { chatUserContentPatch } from '../patch-chat-user-content-runtime.mjs'
 import { permissionIconsPatch } from '../patch-permission-icons-runtime.mjs'
 import { remotionBundlerPatch } from '../patch-remotion-bundler-runtime.mjs'
 import { remotionRendererPatch } from '../patch-remotion-renderer-runtime.mjs'
-import { oidcImageBudgetPatchReceipts } from '../patch-oidc-image-budget-runtime.mjs'
-import { oidcEduCategoryPatchReceipts } from '../patch-oidc-edu-category-runtime.mjs'
 import { dshHmrStartupPatch } from '../patch-dsh-hmr-startup-runtime.mjs'
 import { dshAppBootResolutionPatch } from '../patch-dsh-app-boot-resolution-runtime.mjs'
 import { dshPluginInventoryPatch } from '../patch-dsh-plugin-inventory-runtime.mjs'
@@ -40,8 +38,6 @@ export async function verifyDesktopPatches(modules, identity) {
       ({ id, package: name, version, file, beforeSHA256, afterSHA256: outputs[file] })),
     { ...chatUserContentPatch, afterSHA256: '2d932a046cdffa9294c1f74a17d3ecd2a5469ee35c940bb69ab612513706ce52' },
     { ...permissionIconsPatch, afterSHA256: '0da496fc4418e753ea80ec727804c334f26ab638be2a6cbc5f61d7c5a6c14129' },
-    ...oidcImageBudgetPatchReceipts,
-    ...oidcEduCategoryPatchReceipts,
     { ...dshHmrStartupPatch, afterSHA256: 'bb8f80abf7ecaa479b45aef7adb3adddaca3a7be249712cfc8be0b216a43514f' },
     { ...dshAppBootResolutionPatch, afterSHA256: '2b8212b0051f30a341d68425f2ca8924e9f58784c933aa018b5f20c471fa7c46' },
     { ...dshPluginInventoryPatch, afterSHA256: '6af709e93f54591f2cfb856cb8b4520995f4fc0e6b96871d66df36bea7c4eb83' },

@@ -14,7 +14,6 @@
     "images": true
   },
   "packages": [
-    "@eduwork/dsh-oidc",
     "@eduwork/dsh-mail",
     "@shlv/dsh-literature",
     "@eduwork/dsh-artifact-services",

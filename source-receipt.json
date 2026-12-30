@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-30T02:05:06.019Z",
-  "fileSetSHA256": "7b0eca657676ffd9889fad58c9333adbf1b3833b35d63c46cfe365746b87a6f0",
+  "createdAt": "2026-12-30T02:25:31.240Z",
+  "fileSetSHA256": "7cc2ce7f5be9948d2cec071feabb03c09298c688436da5546b0a2cb4165434dd",
   "files": [
     {
       "path": ".gitattributes",
@@ -245,7 +245,7 @@
     },
     {
       "path": "config/distributions/generic.json",
-      "sha256": "7c33cd3b72febff93a75fd2efeabe3c92e977e2f7c1e6749b5bc128c48600cf7"
+      "sha256": "bf217e33a20ee32d636658bad7b1a55197c82d4e35b7569e026821ccd9afaa82"
     },
     {
       "path": "config/macos-native.lock.json",
@@ -25125,7 +25125,7 @@
     },
     {
       "path": "scripts/assemble-pinned-dsh-source-product.mjs",
-      "sha256": "54a717fbe850a122b173e0d506593cfbb8169aacd96cd319989d11f924d5e0cb"
+      "sha256": "a6fe3685bbcd138c1c024850184cd088ec729c10fbb51f31eb2e5205b2fc9504"
     },
     {
       "path": "scripts/assemble-windows-installed-candidate.mjs",
@@ -25285,7 +25285,7 @@
     },
     {
       "path": "scripts/dsh030/desktop-payload.mjs",
-      "sha256": "654041b16b587ac10ac786505e84db7a413b0ff10114d2ab8a3171ba4d903e3e"
+      "sha256": "83f33119d172e65d20f3d7bae34690131a25d2c60aeb20c506129392267080e2"
     },
     {
       "path": "scripts/dsh030/desktop-smoke.mjs",
@@ -25305,7 +25305,7 @@
     },
     {
       "path": "scripts/dsh030/prepare-product.mjs",
-      "sha256": "3bea84ab2b272edf32c1af8e4764d0de121176bb17c96e8c4df203081e8f5ea5"
+      "sha256": "fe4e8413a75b77690ad2a94477cef0e697019952e8b4b41e384c378fe286cc5f"
     },
     {
       "path": "scripts/dsh030/probe-login.mjs",
@@ -25572,38 +25572,6 @@
       "sha256": "a084e3279eaa35c29a03cfb71408fa4d8e2b959dbe44a4396872a3eaf4c4e62a"
     },
     {
-      "path": "scripts/oidc-edu-category-runtime/account-context.js",
-      "sha256": "d162a5bd3b8e216d2fcae174e0428fd208cdbf04a35c9b0fee59803fa36da680"
-    },
-    {
-      "path": "scripts/oidc-edu-category-runtime/client.js",
-      "sha256": "f2f9f40bf93a70616d75b95c168bef98fef55a30bc493219dbdd1b636523b1e8"
-    },
-    {
-      "path": "scripts/oidc-edu-category-runtime/gateway-backend.js",
-      "sha256": "95f1b5460c1bdd5a56246045df1ea7c98cd10e57c222b659b5b83dff6e70fc19"
-    },
-    {
-      "path": "scripts/oidc-edu-category-runtime/index.js",
-      "sha256": "d6a688ffbd6d71d59d0e5e458d8681db7eaf77c64b67e996dbae519c97f06e10"
-    },
-    {
-      "path": "scripts/oidc-edu-category-runtime/oidc-llm-protocol.js",
-      "sha256": "3e2b0b9e5a65e6c6c844e71ebdf5dcae698208a36527fc3ea551d918fbe2330a"
-    },
-    {
-      "path": "scripts/oidc-edu-category-runtime/oidc.js",
-      "sha256": "6f3bca35a21212c37c72a7daf041336f983fe0389ec7405574e98448f3f7c534"
-    },
-    {
-      "path": "scripts/oidc-edu-category-runtime/resources.js",
-      "sha256": "dad7a6100897e6144fd266ae2a196c6f2f7502ceeadced0bfbfa94c7e286d0f4"
-    },
-    {
-      "path": "scripts/oidc-edu-category-runtime/typert-schemas.js",
-      "sha256": "d39292971f794ae89c188bf5f2b88ec3bde8344517f770f4027c8ea92d8103bd"
-    },
-    {
       "path": "scripts/omit-runtime-packages.mjs",
       "sha256": "f77c8166dfc70dfcd711f10ff80a15f0fc45cf055ab249a7c15101a4ce9f2584"
     },
@@ -25677,15 +25645,15 @@
     },
     {
       "path": "scripts/patch-dsh-app-boot-resolution-runtime.mjs",
-      "sha256": "b7a98276190392cfdb080c9a70748e2c12b6971c102af5ae705ca4f8fbdd123f"
+      "sha256": "8d8e6dbab666a8f4f692f472289cd35346b8e941e773807675313645579f3f9e"
     },
     {
       "path": "scripts/patch-dsh-hmr-startup-runtime.mjs",
-      "sha256": "7ea71359da1bd513bf379be47ac835e58a8215c2fd980a6fa10d58a7f2b5f2cf"
+      "sha256": "afe1b8f3c854283d7ce25679c06018047e14d3b59bbb467a4ad912a710b3b5cf"
     },
     {
       "path": "scripts/patch-dsh-plugin-inventory-runtime.mjs",
-      "sha256": "a7cac316d98a57d08e645c638c4cf858fe10dbb498f8899a85d5b289c9105528"
+      "sha256": "cbfecd6ec3d78c7339724a0f373de0807fbedff62b9185ee617cb69f92c916c9"
     },
     {
       "path": "scripts/patch-eduwork-source-reproducibility.mjs",
@@ -25694,14 +25662,6 @@
     {
       "path": "scripts/patch-entry-customization-runtime.mjs",
       "sha256": "3f23c7f3f5c112efe06bd3409adfa914a99ce2504bb8739355e8d4d1905a9ffc"
-    },
-    {
-      "path": "scripts/patch-oidc-edu-category-runtime.mjs",
-      "sha256": "8e34ba1a2a2b621dfe557047f40b9289ed6b165d848c278254dad6afb0a599dd"
-    },
-    {
-      "path": "scripts/patch-oidc-image-budget-runtime.mjs",
-      "sha256": "cacd67c08f9dfeb48b370e9850aecb6a55f03cd7a312176e09fdafa303840c08"
     },
     {
       "path": "scripts/patch-permission-icons-runtime.mjs",
@@ -26976,10 +26936,6 @@
       "sha256": "ef8f74102fb6de310447a20490b7d6ae122ce23fb433a4b184a5a2ec0bb51308"
     },
     {
-      "path": "third_party/dsh/candidate-v0.3.0-rc.5/oidc.json",
-      "sha256": "ee82ec05ff9ade09cdaaa13b93ea1d112b88c2dbf71cc24ef7bf4be4c706424e"
-    },
-    {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/remote-access.json",
       "sha256": "f4c6cf691856215c9356567b6becb8d5e893cdbc4aaadd1690ebb7fb17cb2979"
     },
@@ -26989,11 +26945,11 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/source-probe/package-lock.json",
-      "sha256": "a1c565f82cfa109158390287d5e41349bf233c624c6c8ff9ea743cf87d97ff1d"
+      "sha256": "0aba76de75782ce2168ff0d7caf8e73bf2463a5dcc6916afb2f521a4e10be1ae"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/source-probe/package.json",
-      "sha256": "556bd74cda9e3f8806858afda3c822eb7d4986cd745b4eb69ca8d03e8130cf1e"
+      "sha256": "a5f7855ff15ca15344221ac89ed1574b0f9a4a565e25cfbb951379fc4f515e4e"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/upstream-electron.json",
@@ -27177,15 +27133,6 @@
     }
   ],
   "artifacts": [
-    {
-      "name": "@eduwork/dsh-oidc",
-      "version": "0.3.0-dev.2",
-      "commit": "0b161e99509665a47508d13a96bfb6a98d181b2f",
-      "lock": "third_party/npm-015-rc1/dsh-oidc/LOCK.json",
-      "path": null,
-      "source": "registry",
-      "sha256": "356c6338d27a537045fe9e33a4bce3bd18c4391add5327a3e5bbbf17fe016945"
-    },
     {
       "name": "@eduwork/dsh-mail",
       "version": "0.1.2",
