@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-30T02:25:31.240Z",
-  "fileSetSHA256": "7cc2ce7f5be9948d2cec071feabb03c09298c688436da5546b0a2cb4165434dd",
+  "createdAt": "2026-12-30T02:53:39.365Z",
+  "fileSetSHA256": "8b075d7009e333dc402656117804574c9e07a1a434613b0bba0a6ebee90523fd",
   "files": [
     {
       "path": ".gitattributes",
@@ -25617,7 +25617,7 @@
     },
     {
       "path": "scripts/packages/catalog.mjs",
-      "sha256": "c6a1cff28ba0b22a486b068546d89959779b90ea150496155349f492cd0a3a5c"
+      "sha256": "2a5b821be96d415090ef11042872000633124d5df7269949ad62eae9d35851dd"
     },
     {
       "path": "scripts/packages/manage.mjs",
@@ -26881,11 +26881,11 @@
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/desktop-plugins/package-lock.json",
-      "sha256": "ae845593727567f3a6de5bccd2e6756309b864ca39105c5d72837ca11e6f3d9b"
+      "sha256": "37c1de4791028e33c0d1bbdbc321692f53450f7def88e857752e0b1dd47ac029"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/desktop-plugins/package.json",
-      "sha256": "c5064b7baa983f0335301f54c39a17b6a18e5bfa347fd56d5b9249ba038e16ec"
+      "sha256": "51bb17919c16b67bf3cc43be81003370418816d615cb401c0ee6a07bc3b8d803"
     },
     {
       "path": "third_party/dsh/candidate-v0.3.0-rc.5/desktop-probe/package-lock.json",
