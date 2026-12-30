@@ -14,7 +14,7 @@ import { join } from 'node:path'
 // Apply to copied, pinned Runtime bytes; retire when upstream seeds its baseline.
 export const dshHmrStartupPatch = Object.freeze({
   id: 'dsh-hmr-startup-baseline-v1', package: '@deepseek-ai/dsh-hmr',
-  version: '0.3.0-rc.4', file: 'lib/index.js',
+  version: '0.3.0-rc.5', file: 'lib/index.js',
   beforeSHA256: 'f021dd78f59b9eac4e69636a4efacd8007caecd06dee8e21ebf3cecba391aa66',
 })
 const sha256 = value => createHash('sha256').update(value).digest('hex')

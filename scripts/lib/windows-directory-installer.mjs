@@ -18,6 +18,20 @@ function replaceOnce(source, before, after = before) {
 }
 
 /**
+ * Keep .onInit from creating a caller-supplied /D= directory before welcome confirmation.
+ * @param {string} source - Pinned electron-builder installer.nsi contents.
+ * @returns {string} Installer script whose .onInit sets output to $PLUGINSDIR instead of $INSTDIR.
+ */
+export function directoryInstallerInit(source) {
+  const normalized = source.replaceAll('\r\n', '\n')
+  return replaceOnce(
+    normalized,
+    'Function .onInit\n  Call setInstallSectionSpaceRequired\n\n  SetOutPath $INSTDIR\n  ${LogSet} on',
+    'Function .onInit\n  Call setInstallSectionSpaceRequired\n\n  InitPluginsDir\n  SetOutPath $PLUGINSDIR\n  ${LogSet} on',
+  )
+}
+
+/**
  * Preserve upstream registration and uninstall UI while replacing payload installation.
  * @param {string} source - Pinned electron-builder installSection.nsh contents.
  * @returns {string} Section with staging before shutdown and directory promotion before registration.
@@ -28,21 +42,54 @@ export function directoryInstallSection(source) {
 !macroundef extractUsing7za
 !macro extractUsing7za FILE
   !insertmacro dshExtractPayload "\${FILE}"
-!macroend
-!macroundef uninstallOldVersion
-!macro uninstallOldVersion ROOT_KEY
-  !insertmacro readReg $R4 "\${ROOT_KEY}" "\${INSTALL_REGISTRY_KEY}" InstallLocation
-  \${If} $R4 == $INSTDIR
-    StrCpy $R0 0
-    ClearErrors
-  \${Else}
-    Push "\${ROOT_KEY}"
-    Call uninstallOldVersion
-  \${EndIf}
 !macroend`)
+  // Per-user relocation checks launch, exit code and registration itself.
+  // Remove both stock uninstall calls so only the verified uninstaller can run.
+  result = replaceOnce(result, `!insertmacro uninstallOldVersion SHELL_CONTEXT
+!insertmacro handleUninstallResult SHELL_CONTEXT
+
+\${if} $installMode == "all"
+  !insertmacro uninstallOldVersion HKEY_CURRENT_USER
+  !insertmacro handleUninstallResult HKEY_CURRENT_USER
+\${endIf}`, `ReadRegStr $R4 HKCU "\${INSTALL_REGISTRY_KEY}" InstallLocation
+StrLen $R5 $R4
+\${While} $R5 > 3
+  StrCpy $R6 $R4 1 -1
+  \${If} $R6 != "\\"
+    \${ExitWhile}
+  \${EndIf}
+  StrCpy $R4 $R4 -1
+  StrLen $R5 $R4
+\${EndWhile}
+\${If} $R4 == $INSTDIR
+\${OrIf} $R4 == ""
+  !insertmacro EduWorkVerifyBeforeSideEffects
+\${Else}
+  !insertmacro EduWorkExecuteRelocation
+\${EndIf}
+ClearErrors`)
   result = replaceOnce(result, '!insertmacro setLinkVars', `!insertmacro setLinkVars
 !insertmacro dshStageApplication`)
-  result = replaceOnce(result, '!insertmacro installApplicationFiles', 'Call dshPromoteDirectories\nIfErrors 0 +3\n  SetErrorLevel 2\n  Quit')
+  result = replaceOnce(result, '!insertmacro installApplicationFiles', [
+    '${If} $EduWorkOldUninstallCommitted == "1"',
+    '  SetOutPath $INSTDIR',
+    '  !ifmacrodef InstallerPublishStage',
+    '    !insertmacro InstallerPublishStage 3',
+    '  !endif',
+    '  ClearErrors',
+    '${Else}',
+    '  !insertmacro EduWorkSnapshotRegistration',
+    '  !insertmacro EduWorkVerifyBeforeSideEffects',
+    '  Call dshPromoteDirectories',
+    '  ${If} ${Errors}',
+    '    SetErrorLevel 2',
+    '    Quit',
+    '  ${EndIf}',
+    '  ${If} $EduWorkInitialInstallMode == "repair"',
+    '    !insertmacro EduWorkVerifyRepairPayload',
+    '  ${EndIf}',
+    '${EndIf}',
+  ].join('\n'))
   result = replaceOnce(result, '!ifdef UNINSTALLER_ICON\n  File /oname=uninstallerIcon.ico "${UNINSTALLER_ICON}"\n!endif', '')
   // The staging macro uses the upstream installer macro, including its signed uninstaller.
   return result
@@ -60,43 +107,17 @@ export function directoryInstallerExits(source) {
     if (exits.length !== 1) {
       throw new Error('Desktop NSIS template changed: unexpected number of Quit instructions')
     }
-    result = replaceOnce(
-      result,
-      [
-        '  IfErrors 0 +3',
-        '  DetailPrint `Uninstall was not successful. Not able to launch uninstaller!`',
-        '  Return',
-      ].join('\n'),
-      [
-        '  ${if} ${Errors}',
-        '    DetailPrint `Uninstall was not successful. Not able to launch uninstaller!`',
-        '    MessageBox MB_OK|MB_ICONEXCLAMATION "$(uninstallFailed)" /SD IDOK',
-        '    SetErrorLevel 2',
-        '    !ifndef BUILD_UNINSTALLER',
-        '    Call dshCleanupDirectories',
-        '    !endif',
-        '    Quit',
-        '  ${endif}',
-      ].join('\n'),
-    )
-    return replaceOnce(
-      result,
-      [
-        '    MessageBox MB_OK|MB_ICONEXCLAMATION "$(uninstallFailed): $R0"',
-        '    DetailPrint `Uninstall was not successful. Uninstaller error code: $R0.`',
-        '    SetErrorLevel 2',
-        '    Quit',
-      ].join('\n'),
-      [
-        '    MessageBox MB_OK|MB_ICONEXCLAMATION "$(uninstallFailed): $R0" /SD IDOK',
-        '    DetailPrint `Uninstall was not successful. Uninstaller error code: $R0.`',
-        '    SetErrorLevel 2',
-        '    !ifndef BUILD_UNINSTALLER',
-        '    Call dshCleanupDirectories',
-        '    !endif',
-        '    Quit',
-      ].join('\n'),
-    )
+    // Keep file and shortcut macros. Their unused old-version helpers would
+    // otherwise leave unreferenced NSIS functions in the installer.
+    const paths = result.indexOf('\nFunction GetInQuotes\n')
+    const shortcuts = result.indexOf('\nVar /GLOBAL isTryToKeepShortcuts\n')
+    const handler = result.indexOf('\nFunction handleUninstallResult\n')
+    const uninstall = result.indexOf('\nFunction uninstallOldVersion\n')
+    const tail = '\n!macro uninstallOldVersion ROOT_KEY\n  Push "${ROOT_KEY}"\n  Call uninstallOldVersion\n!macroend'
+    if (paths < 0 || shortcuts <= paths || handler <= shortcuts || uninstall <= handler || !result.trimEnd().endsWith(tail)) {
+      throw new Error('Desktop NSIS template changed: unexpected installUtil.nsh helpers')
+    }
+    return result.slice(0, paths) + result.slice(shortcuts, handler)
   }
   const anchors = [
     '      MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "$(appRunning)" /SD IDOK IDOK doStopProcess\n      Quit',
@@ -115,7 +136,7 @@ export function directoryInstallerExits(source) {
 }
 
 /** Install the build-only NSIS adapter without replacing electron-builder's signed bootstrap path. */
-export function installWindowsDirectoryInstaller({ builderCli, staging }) {
+export function installWindowsDirectoryInstaller({ builderCli, staging, uiDir = '' }) {
   const require = createRequire(builderCli)
   const builderManifest = require.resolve('app-builder-lib/package.json')
   if (require(builderManifest).version !== '26.17.0') throw new Error('Directory installer requires app-builder-lib@26.17.0')
@@ -144,6 +165,7 @@ export function installWindowsDirectoryInstaller({ builderCli, staging }) {
     await writeFile(uninstaller, directoryUninstaller(await readFile(join(templates, 'uninstaller.nsh'), 'utf8')))
     adapted = replaceOnce(adapted, '  !include "uninstaller.nsh"', `  !include "${uninstaller}"`)
     if (!isInstaller) return compute.call(this, adapted, isInstaller, ...args)
+    adapted = directoryInstallerInit(adapted)
 
     const sourceTool = await getPath7za()
     if (basename(sourceTool).toLowerCase() !== '7za.exe' || !await isFile(sourceTool)) {
@@ -156,7 +178,21 @@ export function installWindowsDirectoryInstaller({ builderCli, staging }) {
     const tool = join(directory, '7za.exe')
     await copyFile(sourceTool, tool)
     await this.packager.signIf(tool)
-    return `!define DSH_SEVENZIP_PATH "${tool}"\n!define DSH_SEVENZIP_LICENSE_DIR "${licenseDir}"\n${await compute.call(this, adapted, isInstaller, ...args)}`
+    const defines = [
+      `!define DSH_SEVENZIP_PATH "${tool}"`,
+      `!define DSH_SEVENZIP_LICENSE_DIR "${licenseDir}"`,
+    ]
+    if (uiDir) {
+      const sourceFrameDll = join(uiDir, 'window-frame.dll')
+      if (!await isFile(sourceFrameDll)) {
+        throw new Error(`Installer UI helper window-frame.dll is missing: ${sourceFrameDll}`)
+      }
+      const frameDll = join(directory, 'window-frame.dll')
+      await copyFile(sourceFrameDll, frameDll)
+      await this.packager.signIf(frameDll)
+      defines.push(`!define EDUWORK_WINDOW_FRAME_DLL "${frameDll}"`)
+    }
+    return `${defines.join('\n')}\n${await compute.call(this, adapted, isInstaller, ...args)}`
   }
 }
 
@@ -167,6 +203,42 @@ export function installWindowsDirectoryInstaller({ builderCli, staging }) {
  */
 export function directoryUninstaller(source) {
   let result = source.replaceAll('\r\n', '\n')
+  result = replaceOnce(
+    result,
+    'Function un.onInit\n  SetOutPath $INSTDIR',
+    'Var dshUninstallDirectory\nFunction un.onInit\n  StrCpy $dshUninstallDirectory $INSTDIR\n  InitPluginsDir\n  SetOutPath $PLUGINSDIR',
+  )
+  result = replaceOnce(
+    result,
+    [
+      '  ${IfNot} ${Errors}',
+      '    SetSilent silent',
+      '  ${EndIf}',
+    ].join('\n'),
+    [
+      '  ${IfNot} ${Errors}',
+      '    SetSilent silent',
+      '  ${EndIf}',
+      '  ClearErrors',
+      '  ${GetOptions} $R0 "/allusers" $R1',
+      '  ${IfNot} ${Errors}',
+      '    SetErrorLevel 2',
+      '    Quit',
+      '  ${EndIf}',
+      '  ClearErrors',
+      '  !insertmacro EduWorkVerifyUninstallOwner',
+    ].join('\n'),
+  )
+  result = replaceOnce(
+    result,
+    '  !insertmacro initMultiUser',
+    '  !insertmacro initMultiUser\n  StrCpy $installMode CurrentUser\n  SetShellVarContext current\n  StrCpy $INSTDIR $dshUninstallDirectory',
+  )
+  result = replaceOnce(
+    result,
+    '  SectionIn RO',
+    '  SectionIn RO\n  !insertmacro EduWorkVerifyUninstallOwner',
+  )
   result = replaceOnce(result, stockProgramRemoval, directoryProgramRemoval)
   result = replaceOnce(result, stockDataRemoval, '')
   for (const anchor of [

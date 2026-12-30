@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -23,6 +24,10 @@ import (
 func main() {
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, err)
+		var exitErr *updater.InspectExitError
+		if errors.As(err, &exitErr) && exitErr.Code > 0 {
+			os.Exit(exitErr.Code)
+		}
 		os.Exit(1)
 	}
 }
@@ -32,6 +37,9 @@ func run(args []string) error {
 	}
 	if args[0] == "portable-migration" {
 		return updater.RunPortableMigration(args[1:])
+	}
+	if args[0] == "inspect-install" {
+		return updater.RunInspectInstall(args[1:])
 	}
 	if args[0] == "check-workspace-access" || args[0] == "repair-workspace-access" {
 		f := flag.NewFlagSet(args[0], flag.ContinueOnError)

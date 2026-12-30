@@ -19,8 +19,7 @@ export class ExtensionsController {
     const sequence = ++this.sequence
     this.patch({ loading: true })
     try {
-      // DSH 0.3 Remote checks positional argument counts. Pass the explicit
-      // empty options object even though the native option is optional.
+      // RC5 Remote checks positional arity even for optional parameters.
       const result = await this.manager.listBundles({})
       if (!result.ok) throw Error('list failed')
       if (sequence !== this.sequence || this.disposed) return

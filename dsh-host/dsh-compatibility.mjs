@@ -2,6 +2,7 @@ import { compareVersions } from './content-update-protocol.mjs'
 import { versionParts } from './release-policy.mjs'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
+import { productRuntimeRelativePath } from './runtime-layout.mjs'
 
 // API compatibility is independent of the exact artifacts selected by a build.
 export const rebuiltDshPeerRange = '>=0.2.0-rc.2 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0'
@@ -22,10 +23,13 @@ export function isDsh020(version, minimum = '0.2.0-rc.1') {
   } catch { return false }
 }
 
-// Institution plugins come from the edition repository under their own scope;
-// the assembler marks them as distribution-owned explicitly.
+// Only the edition assembler can opt a different, non-upstream scope in.
+function editionPackage(name) {
+  return typeof name === 'string' && /^@[a-z0-9-]+\/[a-z0-9][a-z0-9._-]*$/.test(name) && !name.startsWith('@deepseek-ai/')
+}
+
 export function rebuiltDshPeers(manifest, version, { editionOwned = false } = {}) {
-  const owned = /^@(eduwork|chatecnu-work)\//.test(manifest.name ?? '') || editionOwned && /^@[a-z0-9-]+\/[a-z0-9._-]+$/.test(manifest.name ?? '') && !/^@deepseek-ai\//.test(manifest.name)
+  const owned = /^@(eduwork|chatecnu-work)\//.test(manifest.name ?? '') || editionOwned && editionPackage(manifest.name)
   if (!owned) throw Error('Only rebuilt distribution-owned plugins may project DSH peers')
   if (editionOwned && version === '0.3.0-rc.4' && cppu030QualifiedEditionPlugins.has(manifest.name ?? '')) {
     return Object.fromEntries(Object.entries(manifest.peerDependencies ?? {}).map(([name, value]) => [
@@ -62,20 +66,20 @@ const baselines = {
 export const dsh030Distribution = 'eduwork-rc2-dev'
 
 export function isDsh030Runtime(identity) {
-  return identity?.dshVersion === '0.3.0-rc.4' && identity.dshCommit === '22a53e17f6b4c38096bfa655da76c46f2f9887b3'
+  return identity?.dshVersion === '0.3.0-rc.5' && identity.dshCommit === '42235f1263a2e7bd2e07617d27f498dcbb77a261'
 }
 
 // Desktop 0.3 isolates plugin dependencies from DSH's own React and media packages.
 // The media service receives the directory that owns node_modules.
 export function mediaEnvironmentRelativePath(identity) {
-  return isDsh030Runtime(identity) ? 'd/node_modules/@eduwork' : 'd'
+  const runtimeRel = productRuntimeRelativePath(identity)
+  return isDsh030Runtime(identity) ? `${runtimeRel}/node_modules/@eduwork` : runtimeRel
 }
 
 // The ordinary assembler verifies the complete npm inventory before installing
 // the Host. A development profile, even with npm plugins, cannot be promoted.
-export function isDsh030PublicInput(identity) {
+function lockedNpmInput(identity) {
   return isDsh030Runtime(identity) && identity.kind === 'eduwork-web'
-    && (identity.distribution === 'eduwork' || identity.distribution === 'jdwork')
     && identity.developmentOnly === undefined && identity.published === false
     && identity.pluginMode === 'npm' && identity.runtimeMode === 'npm'
     && /^[0-9a-f]{64}$/.test(identity.pluginInstallLockSHA256)
@@ -83,12 +87,29 @@ export function isDsh030PublicInput(identity) {
     && identity.externalPackages.every(p => p?.source === 'npm')
 }
 
-export function isDsh030Public(identity) {
-  if (!isDsh030PublicInput(identity) || identity.automaticUpdates !== true) return false
+export function isDsh030PublicInput(identity) {
+  return lockedNpmInput(identity) && identity.distribution === 'eduwork' && identity.editionCommit === undefined
+}
+
+// Preparing an edition replaces the generic identifier and records the
+// separate source revision. This never opts an edition into public feeds.
+function editionInput(identity) {
+  return lockedNpmInput(identity) && typeof identity.distribution === 'string'
+    && /^[a-z0-9][a-z0-9-]*$/.test(identity.distribution)
+    && identity.distribution !== 'eduwork' && identity.distribution !== dsh030Distribution
+    && typeof identity.editionCommit === 'string' && /^[0-9a-f]{40}$/.test(identity.editionCommit)
+}
+
+export function isDsh030NpmDesktop(identity) {
+  if (!(isDsh030PublicInput(identity) || editionInput(identity)) || identity.automaticUpdates !== true) return false
   try { versionParts(identity.version) } catch { return false }
   const stable = !identity.version.includes('-')
   return identity.sourceRelease === stable && identity.sourceAlpha === !stable
     && identity.releaseChannel === (stable ? 'stable' : 'development')
+}
+
+export function isDsh030Public(identity) {
+  return identity?.distribution === 'eduwork' && isDsh030NpmDesktop(identity)
 }
 
 export function isDsh030Development(identity) {
@@ -112,6 +133,19 @@ export function privateDesktopPeers(manifest, identity) {
   if (!(compilerInput || isDsh030Development(identity) || isDsh030PublicInput(identity)) || !/^@(eduwork|chatecnu-work)\//.test(manifest.name ?? '')) {
     throw Error('Only rebuilt product plugins may use these desktop peers')
   }
+  return desktopPeers(manifest, identity)
+}
+
+export function editionPluginPeers(manifest, identity) {
+  if (!isDsh030Runtime(identity)) return rebuiltDshPeers(manifest, identity.dshVersion, { editionOwned: true })
+  if (!isDsh030PublicInput(identity) || !editionPackage(manifest.name)
+      || identity.externalPackages.some(pkg => pkg.name === manifest.name)) {
+    throw Error('Expected an edition-owned plugin on a locked npm input')
+  }
+  return desktopPeers(manifest, identity)
+}
+
+function desktopPeers(manifest, identity) {
   return Object.fromEntries(Object.entries(manifest.peerDependencies ?? {}).map(([name, value]) => [
     name, /^@deepseek-ai\/dsh(?:-|$)/.test(name) ? identity.dshVersion
       : name === '@deepseek-ai/cordis' ? '4.2.1' : name === '@deepseek-ai/schemastery' ? '3.20.1' : value,
@@ -119,7 +153,7 @@ export function privateDesktopPeers(manifest, identity) {
 }
 
 export function qualifiedDesktopBaseline(identity) {
-  if (isDsh030Development(identity) || isDsh030Public(identity)) {
+  if (isDsh030Development(identity) || isDsh030NpmDesktop(identity)) {
     return { commit: identity.dshCommit, native: true, configurableSubagents: true, upstreamReveal: true, builtinSchedule: true }
   }
   const baseline = Object.hasOwn(baselines, identity?.dshVersion) ? baselines[identity.dshVersion] : undefined

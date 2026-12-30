@@ -23,7 +23,7 @@ export function linuxStages({ coreRoot, receiptBase, offlineContent = false }) {
       run: async workspace => {
         const inputs = await readJSON(workspace.resolvePath('inputs/inputs.json'))
         const candidate = workspace.resolvePath('desktop/candidate')
-        await assembleLinux({ releaseChecks: Boolean(receiptBase.releaseNotes), product: workspace.resolvePath('product'), shellBuild: workspace.resolvePath('shell'), electronRuntime: workspace.resolvePath('electron/runtime'), output: candidate, version: workspace.parameters.version, node: inputs.node, arch: target.arch })
+        await assembleLinux({ releaseChecks: Boolean(receiptBase.releaseNotes || workspace.parameters.linuxUpdateCandidate), product: workspace.resolvePath('product'), shellBuild: workspace.resolvePath('shell'), electronRuntime: workspace.resolvePath('electron/runtime'), output: candidate, version: workspace.parameters.version, node: inputs.node, arch: target.arch })
         const packaged = await packageLinuxAppImage({ candidate, output: workspace.resolvePath(`desktop/${workspace.parameters.edition}-${workspace.parameters.version}-linux-${target.artifactArch}.AppImage`), cacheRoot: workspace.parameters.cacheRoot, stagingRoot: workspace.resolvePath('appimage-staging'), arch: target.arch })
         await writeJSON(workspace.resolvePath('desktop/package.json'), packaged)
         const deb = await packageLinuxDeb({ candidate, output: workspace.resolvePath(`desktop/${workspace.parameters.edition}-${workspace.parameters.version}-linux-${target.debArch}.deb`), stagingRoot: workspace.resolvePath('deb-staging'), arch: target.arch })
@@ -39,8 +39,9 @@ export function linuxStages({ coreRoot, receiptBase, offlineContent = false }) {
         const packaged = await readJSON(workspace.resolvePath('desktop/package.json'))
         const output = workspace.resolvePath('acceptance')
         try {
-          await acceptLinuxAppImage({ releaseChecks: Boolean(receiptBase.releaseNotes), appimage: packaged.output, product: workspace.resolvePath('desktop/candidate/resources/product'),
-            output, coreRoot, sourceIdentity: receiptBase.sourceIdentity, offlineContent })
+          await acceptLinuxAppImage({ releaseChecks: Boolean(receiptBase.releaseNotes || workspace.parameters.linuxUpdateCandidate), appimage: packaged.output, product: workspace.resolvePath('desktop/candidate/resources/product'),
+            output, coreRoot, sourceIdentity: receiptBase.sourceIdentity, offlineContent, arch: target.arch,
+            upgradeHash: workspace.parameters.linuxUpdateCandidate ? process.env.EDUWORK_LINUX_UPGRADE_SHA256 : undefined })
         } finally {
           const result = await readJSON(join(output, 'result.json')).catch(() => ({ passed: false, error: 'Acceptance environment failed before producing a report.' }))
           await ensureDir(workspace.resolvePath('evidence-public'))
@@ -68,11 +69,15 @@ export function linuxStages({ coreRoot, receiptBase, offlineContent = false }) {
         await copyFile(`${deb.output}.sha256`, join(publish, `${debName}.sha256`))
         if (receiptBase.releaseNotes) {
           const config = await readJSON(workspace.resolvePath('desktop/candidate/resources/app/eduwork.desktop.json'))
-          if (!config.linuxReleaseChecks || config.sourceAlpha || release.dshVersion !== receiptBase.dshVersion || release.dshCommit !== receiptBase.dshCommit)
+          if (!config.linuxReleaseChecks || !config.linuxAppImageUpdates || config.sourceAlpha ||
+            release.automaticUpdates !== true || release.appImageProvider !== 'github' ||
+            release.dshVersion !== receiptBase.dshVersion || release.dshCommit !== receiptBase.dshCommit)
             throw Error('Linux candidate has unexpected update or DSH identity')
           await copyFile(join(coreRoot, receiptBase.releaseNotes.file), join(publish, 'RELEASE-NOTES.md'))
         }
-        await writeJSON(join(publish, 'release-receipt.json'), { ...receiptBase, passed: true, checks: { appimage: 'passed', linuxStartup: 'passed' }, acceptance, asset: { name: packaged.output.split(/[\\/]/).at(-1), bytes: packaged.bytes, sha256: packaged.sha256 }, deb: { name: debName, bytes: deb.bytes, sha256: deb.sha256, architecture: deb.architecture, package: deb.packageName, version: deb.version }, automaticUpdates: false, softwareAutoUpdate: false, arch: target.arch, platform: target.receiptPlatform, productName: release.productName })
+        await writeJSON(join(publish, 'release-receipt.json'), { ...receiptBase, passed: true, checks: { appimage: 'passed', linuxStartup: 'passed' }, acceptance, asset: { name: packaged.output.split(/[\\/]/).at(-1), bytes: packaged.bytes, sha256: packaged.sha256 }, deb: { name: debName, bytes: deb.bytes, sha256: deb.sha256, architecture: deb.architecture, package: deb.packageName, version: deb.version },
+          automaticUpdates: release.automaticUpdates, softwareAutoUpdate: release.automaticUpdates, appImageProvider: release.appImageProvider,
+          arch: target.arch, platform: target.receiptPlatform, productName: release.productName })
       },
     }),
   ]

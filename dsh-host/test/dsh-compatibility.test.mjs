@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { isDsh020, isDsh030Public, isDsh030PublicInput, rebuiltDshPeers, rebuiltDshPeerRange, qualifiedDesktopBaseline } from '../dsh-compatibility.mjs'
+import { isDsh020, isDsh030NpmDesktop, isDsh030Public, isDsh030PublicInput, rebuiltDshPeers, rebuiltDshPeerRange, qualifiedDesktopBaseline } from '../dsh-compatibility.mjs'
 
 test('API family matching accepts subsequent candidates without accepting another minor or invalid versions', () => {
   for (const version of ['0.2.0-rc.1', '0.2.0-rc.3', '0.2.0', '0.2.1', '0.2.1-rc.1', '0.2.0+build.1']) assert.equal(isDsh020(version), true)
@@ -19,7 +19,7 @@ test('only owned rebuilt plugins receive the native API range; other peers and s
   }
   assert.deepEqual(source, before)
   assert.equal(rebuiltDshPeers(source, '0.1.5-rc.1')['@deepseek-ai/dsh'], '0.1.5-rc.1')
-  for (const version of ['0.2.0-rc.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0', '9.0.0']) assert.throws(() => rebuiltDshPeers(source, version), /qualification/)
+  for (const version of ['0.2.0-rc.1', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0-rc.5', '0.3.0', '9.0.0']) assert.throws(() => rebuiltDshPeers(source, version), /qualification/)
   assert.throws(() => rebuiltDshPeers({ ...source, name: '@third-party/example' }, '0.2.0-rc.2'), /distribution-owned/)
   assert.equal(rebuiltDshPeers({ ...source, name: '@ustc/tokenworks-bootstrap' }, '0.2.0-rc.2', { editionOwned: true })['@deepseek-ai/dsh'], rebuiltDshPeerRange)
   for (const name of ['@deepseek-ai/dsh-tools', 'unscoped', undefined]) assert.throws(() => rebuiltDshPeers({ ...source, name }, '0.2.0-rc.2', { editionOwned: true }), /distribution-owned/)
@@ -45,14 +45,20 @@ test('broader peer ranges do not qualify an unknown or mixed desktop kernel', ()
   for (const invalid of [{ ...identity, dshCommit: 'wrong' }, { ...identity, dshVersion: '0.2.0-rc.3' }, {}, undefined, { dshVersion: '__proto__' }]) assert.equal(qualifiedDesktopBaseline(invalid), undefined)
 })
 
-test('the JDwork institution identity qualifies for the DSH 0.3 public npm-plugin desktop checks', () => {
+test('the JDwork institution identity qualifies for the DSH 0.3 npm-plugin desktop checks as an edition, never a public feed', () => {
   const identity = {
     kind: 'eduwork-web', distribution: 'jdwork', published: false, pluginMode: 'npm', runtimeMode: 'npm',
-    dshVersion: '0.3.0-rc.4', dshCommit: '22a53e17f6b4c38096bfa655da76c46f2f9887b3',
+    dshVersion: '0.3.0-rc.5', dshCommit: '42235f1263a2e7bd2e07617d27f498dcbb77a261', editionCommit: 'a'.repeat(40),
     pluginInstallLockSHA256: 'a'.repeat(64), externalPackages: [{ source: 'npm' }], automaticUpdates: true,
-    version: '0.1.0-dev.20261224.1', sourceRelease: false, sourceAlpha: true, releaseChannel: 'development',
+    version: '0.1.0-dev.20261230.8', sourceRelease: false, sourceAlpha: true, releaseChannel: 'development',
   }
-  assert.equal(isDsh030PublicInput(identity), true)
-  assert.equal(isDsh030Public(identity), true)
-  assert.equal(isDsh030PublicInput({ ...identity, distribution: 'other' }), false)
+  // An institution edition takes the edition path: it qualifies for the locked
+  // npm-plugin desktop checks, but never for the public feed or public installer.
+  assert.equal(isDsh030NpmDesktop(identity), true)
+  assert.equal(isDsh030PublicInput(identity), false)
+  assert.equal(isDsh030Public(identity), false)
+  // Without the recorded edition revision, or with a malformed edition name, nothing qualifies.
+  assert.equal(isDsh030NpmDesktop({ ...identity, editionCommit: undefined }), false)
+  assert.equal(isDsh030NpmDesktop({ ...identity, editionCommit: 'HEAD' }), false)
+  assert.equal(isDsh030NpmDesktop({ ...identity, distribution: 'JDwork' }), false)
 })
