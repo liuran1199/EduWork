@@ -1,7 +1,9 @@
 // Turn an assembled Linux candidate into a self-contained native AppImage.
 // appimagetool is pinned in config/appimage.lock.json and can be supplied by
 // the caller to keep CI and local builds on the same verified binary.
-import { chmod, mkdtemp, rm } from 'node:fs/promises'
+import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { createReadStream } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
@@ -22,7 +24,24 @@ export function linuxAppImageLock(lock, arch = process.arch) {
   return item
 }
 
-async function resolveTools(toolPath, cacheRoot, runtimePath, arch) {
+// Stage metadata beside the immutable asset. Publication is a separate operation.
+export async function stageAppImageFeed(output, version, size, arch = process.arch) {
+  const target = linuxArchitecture(arch)
+  const channel = /^\d+\.\d+\.\d+$/.test(version) ? 'stable'
+    : /^\d+\.\d+\.\d+-dev\.\d{8}\.[1-9]\d*$/.test(version) ? 'develop' : null
+  const path = basename(output)
+  if (!channel || !/^[a-zA-Z0-9_.-]+\.AppImage$/.test(path) || !path.endsWith('-' + version + '-linux-' + target.artifactArch + '.AppImage'))
+    throw Error('Invalid AppImage filename or channel')
+  const hash = createHash('sha512')
+  for await (const chunk of createReadStream(output)) hash.update(chunk)
+  const sha512 = hash.digest('base64')
+  const manifest = join(dirname(output), channel + '-linux.yml')
+  const info = { version, files: [{ url: path, sha512, size }], path, sha512, releaseDate: new Date().toISOString() }
+  await writeFile(manifest, JSON.stringify(info, null, 2) + '\n', { flag: 'wx' })
+  return manifest
+}
+
+async function resolveTools(toolPath, cacheRoot, runtimePath = '', arch = process.arch) {
   const lock = await readJSON(join(scriptRoot, '../config/appimage.lock.json'))
   const item = linuxAppImageLock(lock, arch)
   if (toolPath) {
@@ -84,7 +103,8 @@ export async function packageLinuxAppImage({ candidate, output, appimagetool = '
     await chmod(output, 0o755)
     const sha256 = await sha256File(output)
     await writeText(`${output}.sha256`, `${sha256}  ${basename(output)}`)
-    return { output, sha256, bytes: info.size, tool: tools.tool, runtime: tools.runtime, arch: target.arch, platform: target.target }
+    const manifest = release.appImageProvider === 'generic' ? await stageAppImageFeed(output, version, info.size, arch) : undefined
+    return { output, sha256, bytes: info.size, tool: tools.tool, runtime: tools.runtime, arch: target.arch, platform: target.target, ...(manifest && { manifest }) }
   } finally {
     await rm(appDir, { recursive: true, force: true })
   }

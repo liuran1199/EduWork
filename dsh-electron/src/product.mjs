@@ -1,4 +1,4 @@
-import { app, BrowserWindow, safeStorage, shell, Tray, Menu, nativeImage, dialog, Notification, clipboard, net, powerMonitor } from 'electron'
+import { app, BrowserWindow, safeStorage, shell, Tray, Menu, nativeImage, nativeTheme, dialog, Notification, clipboard, net, powerMonitor } from 'electron'
 import { TaskNotifications, nativeNotificationAdapter } from './task-notifications.mjs'
 import { createTaskbarIndicator } from './taskbar-indicator.mjs'
 import { createDesktopPet } from './desktop-pet.mjs'
@@ -17,17 +17,18 @@ import { DesktopLifecycle } from './lifecycle.mjs'
 import { DesktopExit } from './desktop-exit.mjs'
 import { loadUserConfig } from './user-config.mjs'
 import { isDsh020, isDsh030Development } from './dsh-compatibility.mjs'
+import { productRuntimeRelativePath } from './runtime-layout.mjs'
 import { warmStartupFiles } from './startup-files.mjs'
 import { openConfigurationFile } from './configuration-files.mjs'
-import { desktopPaths } from './desktop-paths.mjs'
+import { desktopPaths, sameExecutable } from './desktop-paths.mjs'
 import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunData } from './first-run.mjs'
 import { importOwnerExited, importPortableData, inspectPortableSource, windowsSourceProcessLister } from './portable-import.mjs'
 import { bootstrapKey, markBootstrapProfile, reclaimBootstrapPaths, removeBootstrapLock, removeBootstrapProfile } from './bootstrap-profile.mjs'
 import { portableInstallerSource, downloadPortableInstaller, verifyPortableInstaller, electronInstallerFetch } from './portable-installer-feed.mjs'
-import { createPortableMigration, launchPortableMigrationHelper } from './portable-migration-upgrade.mjs'
+import { createPortableMigration, launchPortableMigrationHelper, locateInstalledEduwork, verifyInstalledSelfLocation, withdrawPendingMigration } from './portable-migration-upgrade.mjs'
 import { writePortableSourceHint } from './portable-source-hint.mjs'
 import { desktopMigrationNotice, migrationNoticeRelaunchArgs } from './migration-notice.mjs'
-import { migrationIntentStore, sameMigrationPath } from './first-run-migration-intent.mjs'
+import { migrationIntentStore, readPortableMigrationReceipt } from './first-run-migration-intent.mjs'
 import { installedMigrationIntent, installedMigrationDialogs, resolveInstalledMigration } from './first-run-migration.mjs'
 import { withMigrationProgress } from './first-run-progress.mjs'
 import { portableMigrationEnabled, portableRedirectGate, handlePortableRedirect, portableRedirectDialogs } from './portable-migrated-redirect.mjs'
@@ -39,7 +40,9 @@ import { startupLaunchMessage } from './startup-presentation.mjs'
 import { startPortableUpdates, portableStartupUpdateConfiguration, resolveUpdateConfiguration } from './portable-updates.mjs'
 import { startMacSparkleUpdates, editableMacUpdateConfiguration } from './mac-sparkle-updates.mjs'
 import { startInstalledUpdates } from './installed-updates.mjs'
-import { linuxReleaseChecks, startLinuxUpdates } from './linux-updates.mjs'
+import { githubAppImageProvider, linuxReleaseChecks, startLinuxUpdates } from './linux-updates.mjs'
+import { installLinuxAppImageEntry } from './linux-appimage-entry.mjs'
+import { runningAppImage } from './linux-appimage-updates.mjs'
 import { linuxUpdateNotice, startLinuxUpdateNotice } from './update-notice.mjs'
 import { softwareUpdateControl, updatesWhenEnabled } from './software-update-control.mjs'
 import { workbenchAction } from './workbench-support.mjs'
@@ -50,6 +53,8 @@ import { ContentUpdates } from './content-updates.mjs'
 import { updateCoordinator } from './update-coordinator.mjs'
 import { createProductUpdateObserver } from './update-observer.mjs'
 import { createWorkbenchUpdateHandler } from './update-workbench.mjs'
+import { desktopUpdateErrorSummary } from './update-presentation.ts'
+import { resolveDesktopLocale } from './locale.ts'
 import { publisherBootstrap, readPublisherBootstrap, preparePublisherContent, retryPublisherContent } from './publisher-bootstrap.mjs'
 import { configureDesktopRelaunch } from './desktop-restart.mjs'
 import { attachAppActivation, attachTrayActivation, attachWindowVisibility, showDesktopWindows } from './window-visibility.mjs'
@@ -257,6 +262,17 @@ function portableMigrationHelper(options) {
     helper: join(paths.root, 'resources/update/EduWork-Updater.exe'), ...options })
 }
 
+async function locateRegisteredInstalled({ allowCorrupt = false } = {}) {
+  const located = await locateInstalledEduwork({
+    helper: join(paths.root, 'resources/update/EduWork-Updater.exe'),
+    distribution: settings.distribution,
+  })
+  if (located.status === 'corrupt' && !allowCorrupt) {
+    throw Error(located.error || '现有安装版登记异常，请先修复或重新安装后再试')
+  }
+  return located
+}
+
 export async function resolvePortableRedirect() {
   const gate = readPortableRedirect()
   if (!gate) return earlyPortableRedirect ? 'relaunch' : 'normal'
@@ -269,12 +285,18 @@ export async function resolvePortableRedirect() {
     canResume: intentId => portableMigrationHelper({ mode: 'probe', intentId }).then(() => true, () => false),
     withdraw: async () => {
       const { store, intent } = gate
-      const release = await store.claim(intent.id)
-      try {
-        const installed = join(process.env.LOCALAPPDATA, 'Programs', 'EduWork', settings.distribution)
-        if ((await windowsSourceProcessLister(installed)()).length) throw Error('请先正常退出安装版，再撤销待迁移')
-        await portableMigrationHelper({ mode: 'withdraw', intentId: intent.id })
-      } finally { await release() }
+      await withdrawPendingMigration({
+        claim: () => store.claim(intent.id),
+        readReceipt: () => readPortableMigrationReceipt(join(store.directory, settings.distribution), {
+          distribution: settings.distribution,
+          sourceRoot: paths.root,
+          strict: true,
+        }),
+        locate: () => locateRegisteredInstalled({ allowCorrupt: true }),
+        statPath: candidate => stat(candidate),
+        listProcesses: candidate => windowsSourceProcessLister(candidate)(),
+        runWithdraw: () => portableMigrationHelper({ mode: 'withdraw', intentId: intent.id }),
+      })
     }, ...portableRedirectDialogs(options => dialog.showMessageBox(options)) })
 }
 
@@ -287,14 +309,16 @@ export async function recordPortableSource() {
 }
 
 async function finishPortableImport(receipt) {
-  if (process.platform !== 'win32' || process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT) return
-  const installed = join(process.env.LOCALAPPDATA, 'Programs', 'EduWork', settings.distribution)
-  if (!sameMigrationPath(paths.root, installed)) return
+  if (process.platform !== 'win32' || process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT || settings.dataLayout !== 'installed') return
+  const executable = join(paths.root, 'EduWork-Electron.exe')
+  const helper = join(paths.root, 'resources/update/EduWork-Updater.exe')
+  if (!existsSync(executable) || !existsSync(helper)) return
   const warnings = []
   const warn = error => warnings.push(error.message)
   try {
+    await verifyInstalledSelfLocation({ helper, distribution: settings.distribution, targetRoot: paths.root })
     await refreshPortableShortcuts({ desktop: app.getPath('desktop'), sourceRoot: receipt.sourceRoot,
-      executable: join(installed, 'EduWork-Electron.exe'), productName: packagedProductName, appId: settings.appId,
+      executable, productName: packagedProductName, appId: settings.appId,
       read: path => shell.readShortcutLink(path), write: (path, operation, options) => shell.writeShortcutLink(path, operation, options), warn })
   } catch (error) { warn(error) }
   if (warnings.length) await dialog.showMessageBox({ type: 'warning', title: '数据已导入',
@@ -302,15 +326,18 @@ async function finishPortableImport(receipt) {
 }
 
 export async function resolveInstalledFirstRun() {
+  // Closing the progress window must not quit Electron before the profile handoff.
+  const useProgress = run => withMigrationProgress(BrowserWindow, run, nativeTheme.shouldUseDarkColors)
+  firstRunInProgress = true
+  try { return await chooseInstalledData(useProgress) }
+  finally { firstRunInProgress = false }
+}
+async function chooseInstalledData(useProgress) {
   if (pendingInstalledMigration) {
-    firstRunInProgress = true
-    try {
-      return await resolveInstalledMigration({ ...pendingInstalledMigration,
-        targetRoot: paths.userRoot, version: settings.productVersion,
-        ...installedMigrationDialogs(options => dialog.showMessageBox(options)),
-        useProgress: run => withMigrationProgress(BrowserWindow, run),
-        createTarget: () => mkdir(paths.userData, { recursive: true }), finish: finishPortableImport })
-    } finally { firstRunInProgress = false }
+    return resolveInstalledMigration({ ...pendingInstalledMigration, useProgress,
+      targetRoot: paths.userRoot, version: settings.productVersion,
+      ...installedMigrationDialogs(options => dialog.showMessageBox(options)),
+      createTarget: () => mkdir(paths.userData, { recursive: true }), finish: finishPortableImport })
   }
   if (!await firstRunPending({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) return { action: 'reuse' }
   const suggestedSource = await portableSourceSuggestion({ localAppData: process.env.LOCALAPPDATA,
@@ -320,7 +347,8 @@ export async function resolveInstalledFirstRun() {
       suggestedSource,
       showMessageBox: options => dialog.showMessageBox(options),
       showOpenDialog: options => dialog.showOpenDialog(options) }),
-    importSource: sourceRoot => importPortableData({ sourceRoot, targetRoot: paths.userRoot, distribution: settings.distribution }),
+    importSource: sourceRoot => useProgress(onProgress => importPortableData({
+      sourceRoot, targetRoot: paths.userRoot, distribution: settings.distribution, onProgress })),
     // Materialize the fresh root for the successor while Chromium still uses the bootstrap profile.
     createTarget: () => mkdirSync(paths.userData, { recursive: true }),
   })
@@ -332,7 +360,10 @@ export function installEduworkFromDmg() {
 }
 export function prepareEduworkDesktop() { return lifecycle.prepare(prepareDesktop) }
 export function desktopWebRoot() {
-  return join(paths.product, 'd/node_modules/@deepseek-ai/dsh-web-frontend/dist')
+  let identity = null
+  try { identity = JSON.parse(readFileSync(join(paths.product, 'assembly.json'), 'utf8')) }
+  catch (error) { if (error?.code !== 'ENOENT') throw error }
+  return join(paths.product, productRuntimeRelativePath(identity), 'node_modules/@deepseek-ai/dsh-web-frontend/dist')
 }
 export function desktopStartupWindowPresent() {
   return desktopFailureShown
@@ -484,14 +515,33 @@ async function prepareDesktop() {
     effective: portableStartupUpdateConfiguration({ dataLayout: settings.dataLayout, defaults: updateSourceDefaults,
       updates: updatesWhenEnabled(user.updates), prior: priorUpdates, version: settings.productVersion, distribution: settings.distribution }), bundled: settings.updates, publisher: trustedUpdates?.updates })
   let migration
-  const manualLinux = process.platform === 'linux' && linuxReleaseChecks(settings, user.updates)
+  const publicLinux = process.platform === 'linux' && linuxReleaseChecks(settings, user.updates)
+  let image = process.platform === 'linux' && (!settings.linuxReleaseChecks || publicLinux) &&
+    runningAppImage({ settings, app, resources: process.resourcesPath,
+      diagnose: reason => { if (settings.linuxAppImageUpdates) console.warn('AppImage eligibility:', reason) } })
+  // The optional Linux updater must not prevent the workbench from opening.
+  // Keep the public manual download path when the native integration is absent.
+  let appImageUpdater
+  if (image) {
+    try {
+      const lib = await import('electron-updater')
+      const { autoUpdater, AppImageUpdater } = lib.default ?? lib
+      if (!(autoUpdater instanceof AppImageUpdater)) throw Error('Unexpected Linux installer')
+      appImageUpdater = autoUpdater
+    } catch (error) {
+      console.warn('AppImage updater initialization failed', error.name)
+      image = undefined
+    }
+  }
+  if (settings.linuxAppImageUpdates && !image) console.warn('AppImage update handoff unavailable')
   // Edition-owned read-only notice (UOS): show a new manual-download test build
   // without enabling any installer, download, elevation or Windows feed.
   linuxSoftwareNotice = process.platform === 'linux' ? linuxUpdateNotice(settings) : null
-  const manualDownloadLinux = manualLinux || Boolean(linuxSoftwareNotice)
-  const software = await softwareUpdateControl({dataRoot:paths.updateDataRoot,version:settings.productVersion,manualDownload:manualDownloadLinux,
+  const manualLinux = !image && (publicLinux || Boolean(linuxSoftwareNotice))
+  const nativeInstaller = !!image || settings.dataLayout === 'installed'
+  const software = await softwareUpdateControl({dataRoot:paths.updateDataRoot,version:settings.productVersion,manualDownload:manualLinux,appImage:!!image,
     policy:contentUpdates.policy,defaultEnabled:linuxSoftwareNotice ? true : user.updates.provider!=='disabled',
-    supported:process.platform==='darwin'?settings.macSparkle?.enabled===true:manualDownloadLinux || process.platform==='win32' && (settings.dataLayout!=='installed' || existsSync(join(process.resourcesPath,'app-update.yml'))),onPolicy:saveUpdatePolicy,
+    supported:process.platform==='darwin'?settings.macSparkle?.enabled===true:manualLinux || !!image || process.platform==='win32' && (settings.dataLayout!=='installed' || existsSync(join(process.resourcesPath,'app-update.yml'))),onPolicy:saveUpdatePolicy,
     start:({policy,applyScheduled})=>linuxSoftwareNotice
       ? startLinuxUpdateNotice({ version: settings.productVersion, policy, distribution: settings.distribution,
         notice: linuxSoftwareNotice, fetcher: (url, options) => net.fetch(url, options), openExternal: url => shell.openExternal(url) })
@@ -501,8 +551,10 @@ async function prepareDesktop() {
       : process.platform==='darwin'
       ? startMacSparkleUpdates({appPath:app.getAppPath(),version:settings.productVersion,enabled:true,
         feeds:effectiveUpdateDefaults.macFeeds,policy,onPolicy:saveUpdatePolicy})
-      : settings.dataLayout==='installed'
-        ? import('./update-coordinator.ts').then(({ DesktopUpdateCoordinator }) => startInstalledUpdates({
+      : nativeInstaller
+        ? import('./update-coordinator.ts').then(async ({ DesktopUpdateCoordinator }) => startInstalledUpdates({
+          image, appImageUpdater,
+          appImageProvider: publicLinux ? githubAppImageProvider((url, options) => net.fetch(url, options), settings.productVersion) : undefined,
           app, resourcesPath:process.resourcesPath, version:settings.productVersion, policy, onPolicy:saveUpdatePolicy,
           previewChannel: isDsh020(identity.dshVersion) ? 'nightly' : 'develop',
           feedLayout: settings.installedFeedLayout,
@@ -518,7 +570,6 @@ async function prepareDesktop() {
     const localAppData = process.env.LOCALAPPDATA, distribution = settings.distribution
     const intents = migrationIntentStore({ localAppData, distribution })
     const cache = join(intents.directory, `${distribution}.portable-installers`)
-    const installedRoot = join(localAppData, 'Programs', 'EduWork', distribution)
     const requireOpenDesktop = () => {
       if (desktopExit.pending || desktopExit.closing || desktopExit.complete) throw Error('客户端已在退出')
     }
@@ -532,7 +583,8 @@ async function prepareDesktop() {
       reserve: (policy, contentIdle) => software.reserveIdle(policy, contentIdle),
       preflight: async () => {
         if (intents.read()) throw Error('已有待处理的迁移，请重新打开旧客户端继续或撤销')
-        if ((await windowsSourceProcessLister(installedRoot)()).length) throw Error('安装版正在运行，请先正常退出安装版')
+        const located = await locateRegisteredInstalled()
+        if (located.status === 'found' && (await windowsSourceProcessLister(located.root)()).length) throw Error('安装版正在运行，请先正常退出安装版')
         return inspectPortableSource({ sourceRoot: paths.root, distribution })
       },
       inspectTasks: () => lifecycle.updateTasks('inspect'), confirm: () => confirmQuit(),
@@ -555,10 +607,10 @@ async function prepareDesktop() {
   }
   portableUpdates = updateCoordinator({software,content:contentUpdates,version:settings.productVersion,onRestart:restartDesktop,
     migration,
-    deferInstallResponse:settings.dataLayout==='installed',
+    deferInstallResponse:nativeInstaller,
     beforeInstall:async()=>{
       if(process.platform==='darwin')return true
-      if(settings.dataLayout==='installed')installTasksBeforeConfirmation=await lifecycle.updateTasks('inspect')
+      if(nativeInstaller)installTasksBeforeConfirmation=await lifecycle.updateTasks('inspect')
       return confirmQuit()
     },onPolicy:saveUpdatePolicy})
   if(portableUpdates)lifecycle.trackBridge(portableUpdates)
@@ -581,8 +633,13 @@ async function prepareDesktop() {
   // Reassert the edition's immutable ownership after optional test settings.
   Object.assign(process.env, prepared.environment)
   // Search, the browser tool, Studio exports and video rendering all launch
-  // this executable as their Chromium (automation-browser.mjs).
-  process.env.DSH_MEDIA_BROWSER = process.execPath
+  // this executable as their Chromium (automation-browser.mjs). When Windows
+  // runs the Host in Electron's built-in Node mode, DSH_MEDIA_BROWSER points
+  // to EduWork-Browser.exe so Chromium spawns never inherit ELECTRON_RUN_AS_NODE.
+  process.env.DSH_MEDIA_BROWSER = paths.browser ?? process.execPath
+  if (sameExecutable(paths.node, process.execPath)) {
+    process.env.DSH_OFFICE_NODE = join(paths.nodeBin, process.platform === 'win32' ? 'node.cmd' : 'node')
+  }
   const gitIdentity = applyHostGitIdentity(process.env)
   desktopHostLog(`[git] host identity ssh=${gitIdentity.ssh} home=${gitIdentity.home} systemGit=${gitIdentity.systemGitOnPath ? 'on-path' : 'missing'}\n`)
   // The Host runs in the bundled Node process, so it cannot read Electron's
@@ -613,7 +670,7 @@ async function prepareDesktop() {
     changed: status => { taskbar.update(status); refreshTray(); desktopPet.update(taskNotifications) } })
   // The pet page comes from the product's pet plugin; it never loads from a user plugin directory.
   let activation
-  desktopPet = createDesktopPet({ packageRoot: join(paths.product, 'd/node_modules/@cppu/dsh-desktop-pet'),
+  desktopPet = createDesktopPet({ packageRoot: join(paths.product, productRuntimeRelativePath(prepared.identity), 'node_modules/@cppu/dsh-desktop-pet'),
     preload: fileURLToPath(new URL('./preload-pet.cjs', import.meta.url)), stateFile: join(paths.userData, 'desktop-pet.json'),
     locale: app.getLocale().toLowerCase().startsWith('zh') ? 'zh-CN' : 'en',
     // electron#53889: clicking a panel activates the app on macOS 27 with Electron 44.
@@ -628,6 +685,7 @@ async function prepareDesktop() {
   const workbench = createWorkbenchUpdateHandler({
     getCoordinator: () => portableUpdates,
     observer: productUpdateObserver,
+    summarizeCheckError: nativeInstaller ? state => desktopUpdateErrorSummary(state, resolveDesktopLocale(app.getLocale()).messages) : undefined,
     runWorkbench,
   })
   embeddedViews = createEmbeddedViews({ getWindow: () => mainWindow, openExternal: url => shell.openExternal(url), diagnose: event => desktopHostLog(`[embedded] ${JSON.stringify(event)}\n`) })
@@ -647,7 +705,7 @@ async function prepareDesktop() {
   bootstrap = bridge.bootstrap
   await writeFile(join(paths.logs, 'desktop-start.json'), JSON.stringify({ shell: 'electron', productVersion: settings.productVersion, dshVersion: prepared.identity.dshVersion, configurationRevision:managedContent.configurationRevision??0, skillsRevision:managedContent.skillsRevision??0, pid: process.pid, startedAt: new Date().toISOString() }, null, 2))
   check()
-  return { profile: prepared.profile, node: paths.node }
+  return { profile: prepared.profile, node: paths.node, nodeBin: paths.nodeBin }
 }
 export function nativeBootstrap() { if (!bootstrap) throw new Error('Native desktop bridge is not ready'); return bootstrap }
 export async function desktopReady(shouldContinue = () => true) {
@@ -664,6 +722,10 @@ export async function desktopReady(shouldContinue = () => true) {
   flushPendingSettings()
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('eduwork:boot-brand', desktopBootBrand())
   desktopPet?.start()
+  if (process.platform === 'linux' && app.isPackaged && process.env.APPIMAGE) {
+    void installLinuxAppImageEntry({ settings, resources: process.resourcesPath })
+      .catch(error => console.warn('Could not register the AppImage desktop entry:', error.code ?? error.name))
+  }
   softwareUpdates?.startBackground({ online: () => net.isOnline(), quitting: isQuitting, powerMonitor,
     ...(linuxSoftwareNotice ? { interval: linuxSoftwareNotice.intervalHours * 60 * 60 * 1000 } : {}),
     diagnose: message => desktopHostLog(`[desktop:updates] ${message}\n`) })

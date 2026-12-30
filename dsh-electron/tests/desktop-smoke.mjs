@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
 import { selectSidebarBrowser, assertSidebarBrowserSettings, launchWaitOptions } from './desktop-smoke-config.mjs'
+import { productRuntimeRelativePath } from '../../dsh-host/runtime-layout.mjs'
 
 const { values } = parseArgs({ options: {
   product: { type: 'string' }, cdp: { type: 'string' }, evidence: { type: 'string' }, 'data-root': { type: 'string' },
@@ -19,9 +20,17 @@ assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname))
 const product = resolve(values.product), evidence = resolve(values.evidence)
 const identity = JSON.parse(await readFile(join(product, 'assembly.json'), 'utf8'))
 const composition = JSON.parse(await readFile(join(product, 'composition.json'), 'utf8'))
-const runtimeRequire = createRequire(join(product, 'd/package.json'))
+const runtimeRequire = createRequire(join(product, productRuntimeRelativePath(identity), 'package.json'))
 const { composeEntries } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-app-boot')).href)
 const sidebarBrowser = selectSidebarBrowser(composition, composeEntries)
+// Packaging may prune files after the Host installation probe. Resolve only
+// inside the shipped Runtime, never a pnpm from the build machine.
+const installer = identity.extraRuntimePackages?.find(row => row.name === 'pnpm')
+if (installer) {
+  assert.equal(runtimeRequire('./node_modules/pnpm/package.json').version, installer.version)
+  runtimeRequire.resolve('./node_modules/pnpm/bin/pnpm.mjs')
+  runtimeRequire.resolve('./node_modules/pnpm/dist/pnpm.mjs')
+}
 assert.ok(['electron', 'wails'].includes(values.shell))
 await mkdir(evidence, { recursive: true })
 const { chromium } = runtimeRequire('playwright-core')
@@ -95,6 +104,13 @@ try {
     const transport = await page.evaluate(() => ({ ownsHost: globalThis.__DSH_TRANSPORT__?.ownsHost,
       scheme: location.protocol, nodeExposed: typeof globalThis.require !== 'undefined' || typeof globalThis.process !== 'undefined' }))
     assert.equal(transport.ownsHost, true); assert.equal(transport.scheme, values.shell === 'electron' ? 'dsh-app:' : 'http:'); assert.equal(transport.nodeExposed, false)
+    if (values.shell === 'electron') {
+      // A working directoryPicker/pick RPC alone does not put the button on screen.
+      // The native dialog is interactive, so stop at the actual entry and preload.
+      phase = 'workspace-directory-picker'
+      await page.locator('button[aria-label="添加工作区"], button[aria-label="Add workspace"]').waitFor(launchWaitOptions(launchDeadline))
+      assert.equal(await page.evaluate(() => typeof window.__DSH_DIRECTORY_PICKER__?.pick), 'function')
+    }
     return { ...transport, titles }
   })
   await check('settings-over-official-pipe', async () => {
@@ -104,14 +120,15 @@ try {
     const sidebar = sidebarBrowser ? assertSidebarBrowserSettings(sidebarBrowser, result.namespaces) : null
     return { namespaces: result.namespaces.map(row => row.ns), sidebarBrowser: sidebar }
   })
-  if (values['linux-release-checks']) await check('linux-manual-update-panel', async () => {
+  if (values['linux-release-checks']) await check('linux-appimage-update-panel', async () => {
     await page.evaluate(() => window.dispatchEvent(new Event('eduwork:open-updates')))
-    const panel = page.locator('[data-eduwork-update-panel]').filter({hasText: 'AppImage'})
+    const panel = page.locator('[data-eduwork-update-panel][data-appimage-updates="true"]').filter({hasText: 'AppImage'})
     await panel.waitFor({state: 'visible'})
     assert.equal(await panel.getByRole('radio').count(), 2)
-    assert.match(await panel.innerText(), /GitHub/)
+    assert.match(await panel.innerText(), /替换当前 AppImage/)
+    assert.doesNotMatch(await panel.innerText(), /前往 GitHub|请在 GitHub 下载/)
     await page.locator('[data-update-close]').click()
-    return { manualDownload: true, channels: 2 }
+    return { appImage: true, channels: 2 }
   })
   if (!values['launch-only']) {
   await check('isolated-native-credentials', async () => {
