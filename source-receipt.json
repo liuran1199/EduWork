@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-31T00:48:52.242Z",
-  "fileSetSHA256": "eb91c69360b5456f7961901e54e4af4a2b249307856eff3e7170985386419ec8",
+  "createdAt": "2026-12-31T00:57:45.225Z",
+  "fileSetSHA256": "80825d2a32ce071fc27c6428a500c96968673178a4f629972eeb99de0ff5349b",
   "files": [
     {
       "path": ".gitattributes",
@@ -25198,6 +25198,10 @@
     {
       "path": "scripts/ci-eduwork-web.ps1",
       "sha256": "6efa46a97dc798e52c93ca38c18203e9a3a30928c2991c6294c72a3b209a03db"
+    },
+    {
+      "path": "scripts/ci-eduwork-windows-installer-candidate.mjs",
+      "sha256": "5809098a408989b1f98b5a7396fd726fa4d2aeb7707170abc345d9bc9474be05"
     },
     {
       "path": "scripts/ci-eduwork-windows-release.mjs",
