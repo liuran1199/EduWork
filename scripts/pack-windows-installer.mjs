@@ -1467,7 +1467,7 @@ export function installerInclude(desktop, updater = 'resources\\update\\EduWork-
   ].join('\n')
 }
 
-export function installerProject({ desktop, release, electronVersion, artifactsDir, icon, includePath }) {
+export function installerProject({ desktop, release, electronVersion, artifactsDir, icon, includePath, unsignedUpdates = false }) {
   requireMatch(/^\d+\.\d+\.\d+/.test(electronVersion ?? ''), 'Electron runtime version is invalid')
   const feed = installedUpdateFeed(desktop.updates)
   const channel = release.version.includes('-dev.') ? 'dev' : 'latest'
@@ -1489,7 +1489,11 @@ export function installerProject({ desktop, release, electronVersion, artifactsD
       electronVersion,
       copyright: `Copyright © ${new Date().getFullYear()} EduWork`,
       directories: { output: artifactsDir },
-      win: { target: ['nsis'], icon },
+      // Unsigned institutions cannot publish a publisherName; electron-updater
+      // (builder 26) would otherwise reject every NSIS update with
+      // ERR_UPDATER_INVALID_SIGNATURE. The opt-out is explicit and must be
+      // removed once the installer is Authenticode-signed.
+      win: { target: ['nsis'], icon, ...(unsignedUpdates ? { verifyUpdateCodeSignature: false } : {}) },
       nsis: {
         oneClick: false,
         perMachine: false,
@@ -1521,9 +1525,11 @@ export async function packWindowsInstaller({
   icon,
   upstream,
   brandDir,
+  unsignedUpdates = false,
   runBuilder = run,
   prepareInstallerUi = prepareWindowsInstallerUi,
 }) {
+  requireMatch(typeof unsignedUpdates === 'boolean', 'unsignedUpdates must be a boolean')
   requireMatch(typeof installedReceipt === 'string' && installedReceipt.length > 0, 'Installed-candidate receipt is required')
   candidate = fullPath(candidate)
   output = fullPath(output)
@@ -1574,7 +1580,7 @@ export async function packWindowsInstaller({
   const updater = join(candidate, 'resources/update/EduWork-Updater.exe')
   requireMatch(await isFile(updater), 'Missing installer migration helper')
   await writeFile(includePath, installerInclude(desktop, fullPath(updater), uiDir))
-  const project = installerProject({ desktop, release, electronVersion, artifactsDir: artifacts, icon, includePath })
+  const project = installerProject({ desktop, release, electronVersion, artifactsDir: artifacts, icon, includePath, unsignedUpdates })
   const updateConfig = join(candidate, 'resources/app-update.yml')
   if (project.config.publish) {
     requireMatch(await readFile(updateConfig, 'utf8') === installedUpdateYAML(project.config.publish, desktop.distribution), 'Packaged update source differs from installer configuration')
