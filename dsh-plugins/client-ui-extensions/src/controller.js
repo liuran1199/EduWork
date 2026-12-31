@@ -28,7 +28,7 @@ export class ExtensionsController {
         // Do not offer an unpublished, absent or edition-excluded package.
         return bundle && bundle.availability !== 'missing' ? [{ ...bundle, ...entry }] : []
       })
-      const plugins = await this.manager.listPlugins({})
+      const plugins = await this.manager.listPlugins()
       if (!plugins.ok) throw Error('list plugins failed')
       const builtinRows = builtins.map(meta => {
         const row = plugins.value.find(plugin => plugin.entryId === meta.id)

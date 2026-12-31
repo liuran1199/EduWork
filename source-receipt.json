@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-31T09:32:49.684Z",
-  "fileSetSHA256": "6ac958977393ea6b9cc5d086cc612914624c8e9e2de72732b2324d06da6c21dc",
+  "createdAt": "2026-12-31T10:19:37.426Z",
+  "fileSetSHA256": "0389a074f4623e0c669313321542e51dffdabdb40cb63be20f058bbddf7d44ca",
   "files": [
     {
       "path": ".gitattributes",
@@ -3093,7 +3093,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-extensions/src/controller.js",
-      "sha256": "149031cc10eabf099228724feea428aa1b6d40cda4270210510e96ce14c1635c"
+      "sha256": "cdc5a1445e8dee50558657d224f398f94222943c25fa5d9aa45aaa814c6233a3"
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/build-client.mjs",
@@ -25937,7 +25937,7 @@
     },
     {
       "path": "scripts/test/jdwork-extensions-controller.test.mjs",
-      "sha256": "babaa7efd7a77ca88a2e8e05497d7b43d9d96550ce95c014be528510068bfe98"
+      "sha256": "8a02dd51100e2cf52e76c62109e72647425a5fd59eb8f180f71a2ec8dfc53d1b"
     },
     {
       "path": "scripts/test/jdwork-extensions-ui.test.mjs",

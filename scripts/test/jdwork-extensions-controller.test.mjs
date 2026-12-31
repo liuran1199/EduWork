@@ -15,10 +15,17 @@ const pluginRows = [
 const manager = () => {
   const calls = []
   return { calls, listBundles: async () => ({ ok: true, value: bundleRows }),
-    listPlugins: async () => ({ ok: true, value: pluginRows }),
+    listPlugins: async (...args) => { calls.push(['listPluginsArity', args.length]); return { ok: true, value: pluginRows } },
     setBundleEnabled: async (name, enabled) => { calls.push(['bundle', name, enabled]); return { ok: true, value: { application: 'applied' } } },
     setPluginEnabled: async (id, enabled) => { calls.push(['plugin', id, enabled]); return { ok: true, value: { application: 'applied' } } } }
 }
+
+test('refresh calls listPlugins without arguments, matching the RC5 Remote arity', async () => {
+  const mock = manager()
+  const controller = new ExtensionsController(mock)
+  await controller.refresh()
+  assert.ok(mock.calls.some(([kind, arity]) => kind === 'listPluginsArity' && arity === 0))
+})
 
 test('refresh lists the switchable built-ins and keeps OIDC read-only', async () => {
   const mock = manager()
