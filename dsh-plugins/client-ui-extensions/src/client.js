@@ -68,7 +68,7 @@ function Extensions({ controller, configRegistry, resolveText, t, renderSlot }) 
 }
 export function apply(ctx) {
   ctx.effect(() => ctx.locale.register(NS, copy))
-  const controller = new ExtensionsController(ctx.remote.pluginManager)
+  const controller = new ExtensionsController(ctx.remote.pluginManager, ctx.logger)
   ctx.effect(() => () => controller.dispose())
   ctx.effect(() => {
     const refresh = () => { if (controller.getSnapshot().rows.length || controller.getSnapshot().loading) void controller.refresh() }
