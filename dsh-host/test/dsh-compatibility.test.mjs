@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { isDsh020, isDsh030NpmDesktop, isDsh030Public, isDsh030PublicInput, rebuiltDshPeers, rebuiltDshPeerRange, qualifiedDesktopBaseline } from '../dsh-compatibility.mjs'
+import { isDsh020, isDsh030NpmDesktop, isDsh030PublicInput, rebuiltDshPeers, rebuiltDshPeerRange, qualifiedDesktopBaseline } from '../dsh-compatibility.mjs'
 
 test('API family matching accepts subsequent candidates without accepting another minor or invalid versions', () => {
   for (const version of ['0.2.0-rc.1', '0.2.0-rc.3', '0.2.0', '0.2.1', '0.2.1-rc.1', '0.2.0+build.1']) assert.equal(isDsh020(version), true)
@@ -53,10 +53,9 @@ test('the JDwork institution identity qualifies for the DSH 0.3 npm-plugin deskt
     version: '0.1.0-dev.20261230.8', sourceRelease: false, sourceAlpha: true, releaseChannel: 'development',
   }
   // An institution edition takes the edition path: it qualifies for the locked
-  // npm-plugin desktop checks, but never for the public feed or public installer.
+  // npm-plugin desktop checks (isDsh030Public was folded into isDsh030NpmDesktop by upstream).
   assert.equal(isDsh030NpmDesktop(identity), true)
   assert.equal(isDsh030PublicInput(identity), false)
-  assert.equal(isDsh030Public(identity), false)
   // Without the recorded edition revision, or with a malformed edition name, nothing qualifies.
   assert.equal(isDsh030NpmDesktop({ ...identity, editionCommit: undefined }), false)
   assert.equal(isDsh030NpmDesktop({ ...identity, editionCommit: 'HEAD' }), false)
