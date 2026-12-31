@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-31T00:57:45.225Z",
-  "fileSetSHA256": "80825d2a32ce071fc27c6428a500c96968673178a4f629972eeb99de0ff5349b",
+  "createdAt": "2026-12-31T02:03:09.029Z",
+  "fileSetSHA256": "cd448cda605c70d4df9603de7379d5be31232251b19b54810a133e698ad094ac",
   "files": [
     {
       "path": ".gitattributes",
@@ -1313,7 +1313,7 @@
     },
     {
       "path": "dsh-electron/src/initialize-user-config.mjs",
-      "sha256": "133d3655346f72c3fadd5e7683cfd49465eccc29ff6892b25487e10a848d0799"
+      "sha256": "2ae7e88f322eca81e40d6514e77f38d00b328db2e6a658c027356734d20a92ff"
     },
     {
       "path": "dsh-electron/src/installed-updates.mjs",
@@ -1653,7 +1653,7 @@
     },
     {
       "path": "dsh-electron/tests/initialize-user-config.test.mjs",
-      "sha256": "b6c74d07d3edb382bb748662cdb9499518e2ce1974888591d9975274971e25fa"
+      "sha256": "be6d9cbdac09f6d2069d4bd07a33114620a17246eb82dc8410d0cf3b97375641"
     },
     {
       "path": "dsh-electron/tests/installed-manifest.test.mjs",

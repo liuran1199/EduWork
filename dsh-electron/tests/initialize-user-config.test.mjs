@@ -10,6 +10,9 @@ test('Linux seeds the per-user configuration for publisher-owned editions too', 
   assert.equal(needsUserConfigInitialization({ platform: 'linux', configurationOwnership: 'user', dataLayout: 'portable' }), true)
   assert.equal(needsUserConfigInitialization({ platform: 'win32', configurationOwnership: 'publisher', dataLayout: 'portable' }), false)
   assert.equal(needsUserConfigInitialization({ platform: 'win32', configurationOwnership: 'user', dataLayout: 'installed' }), true)
+  // The installed layout keeps the configuration in the user profile for every
+  // ownership; publisher editions still need the bundled examples (logoFile).
+  assert.equal(needsUserConfigInitialization({ platform: 'win32', configurationOwnership: 'publisher', dataLayout: 'installed' }), true)
   assert.equal(needsUserConfigInitialization({ platform: 'darwin', configurationOwnership: 'user', dataLayout: 'portable' }), true)
   assert.equal(needsUserConfigInitialization({ platform: 'darwin', configurationOwnership: 'publisher', dataLayout: 'portable' }), false)
 })
