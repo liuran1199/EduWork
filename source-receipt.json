@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-31T11:27:18.244Z",
-  "fileSetSHA256": "0198db5be513efdf76705d08ea789e81c29d7343e0b7bc37786565e985712533",
+  "createdAt": "2026-12-31T12:29:37.606Z",
+  "fileSetSHA256": "47f645113896a6cfe25614c54379ded82819dd77b083040c1e329ba6fc576219",
   "files": [
     {
       "path": ".gitattributes",
@@ -1957,7 +1957,7 @@
     },
     {
       "path": "dsh-host/native-profile.mjs",
-      "sha256": "eb65d9d1542c5c357c8ff9f36eac71f80c00483a07e24f79bf725d4263a79a5b"
+      "sha256": "3e2aca22ec8a8d801b15fbfc54fdede16438f0b152be8f475b65e4d4aa6acffe"
     },
     {
       "path": "dsh-host/native-resources.mjs",
@@ -1981,7 +1981,7 @@
     },
     {
       "path": "dsh-host/product-profile.mjs",
-      "sha256": "7516d27d6bf858550401c158281d6df8ff92aba67dc9acc81a21b8b73a03ed7b"
+      "sha256": "50958a240677e2800903bca68cea5d7dda31158d42a8dbbcaa836b4255b8b828"
     },
     {
       "path": "dsh-host/publisher-bootstrap.mjs",
@@ -2077,7 +2077,7 @@
     },
     {
       "path": "dsh-host/test/native-profile-seed.test.mjs",
-      "sha256": "a4e56598a21c07f938657bb976b76d76dab3df6f540c9140c20550cacef9cbae"
+      "sha256": "ccedbb2a4210ee622175eddf6aeecd96ffef3f9f6b8ce8e1775053a92cf73d3c"
     },
     {
       "path": "dsh-host/test/native-resources.integration.test.mjs",
@@ -3089,11 +3089,11 @@
     },
     {
       "path": "dsh-plugins/client-ui-extensions/src/client.js",
-      "sha256": "1a53d74abe5061acc8c5368390cf874687a7341338457c4ef2f9039248eb7355"
+      "sha256": "584e158affdab1b20a0061a93765e1799f7e2924e3cd63135bbf9019a987b246"
     },
     {
       "path": "dsh-plugins/client-ui-extensions/src/controller.js",
-      "sha256": "b5c523b2b2120a871fd1c5652fb5c001831b936db348fbcfa5b4060a77e498cf"
+      "sha256": "ac5f61aa684394916d7e3d6de9c6f81cb67a99252fa8e3e038b7a02ce8005173"
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/build-client.mjs",
@@ -25145,7 +25145,7 @@
     },
     {
       "path": "scripts/assemble-pinned-dsh-source-product.mjs",
-      "sha256": "c8f62d6701a4edd6448bc127a01cfa18679a6506981ab4fdda87ec071ea13296"
+      "sha256": "168cac88136c7609eb0234feb8277fa9765d6b31ba4e3a6859aa30ba6e8978ee"
     },
     {
       "path": "scripts/assemble-windows-installed-candidate.mjs",
@@ -25329,7 +25329,7 @@
     },
     {
       "path": "scripts/dsh030/prepare-product.mjs",
-      "sha256": "7ffe97b7f576b5def58e851715f9f081e0f0bb17c343952e3432333b6136c107"
+      "sha256": "9e003a785a2e1c22b0544eb2888c7f99dd50bece3bf9b2b7299c61fd4747deb6"
     },
     {
       "path": "scripts/dsh030/probe-login.mjs",
