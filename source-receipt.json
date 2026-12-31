@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-31T08:52:49.613Z",
-  "fileSetSHA256": "964e06f751ae785e51085aa1223a1db66ffdfbe0884787de58efec5dc7149c0e",
+  "createdAt": "2026-12-31T09:10:09.746Z",
+  "fileSetSHA256": "1a116e7fcfce8303571e4103c5d6fc0b85ba8efd7ccbae977dfefe8153b92af5",
   "files": [
     {
       "path": ".gitattributes",
@@ -3089,7 +3089,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-extensions/src/client.js",
-      "sha256": "30b2a711579fa7a54d3bd1dc86e116d94041e8a49d4e0d175af3e5811598f290"
+      "sha256": "3aa8cbcd6dbc5e033524c6c4e19d3000fa3389f4e0cba3cfc328c6d1f4c2da3f"
     },
     {
       "path": "dsh-plugins/client-ui-extensions/src/controller.js",
@@ -25941,7 +25941,7 @@
     },
     {
       "path": "scripts/test/jdwork-extensions-ui.test.mjs",
-      "sha256": "a2e7bb77545c3f229c8ff1e51fde1c0d83056d626a1f35fcf54d6727eef97a52"
+      "sha256": "a0c5a46f2a158c361b36dd16baf6b266bf1e46ad9410ce4ea1b9315b865ce57f"
     },
     {
       "path": "scripts/test/macos-update-delta.test.mjs",

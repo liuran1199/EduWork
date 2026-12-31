@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { NS, copy } from '../../dsh-plugins/client-ui-extensions/lib/strings.js'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { extensions, groupOrder, groupedRows } from '../../dsh-plugins/client-ui-extensions/lib/catalog.js'
 
 test('the extensions tab is JDwork-branded with zh/en copy and group/entry labels', () => {
@@ -28,4 +30,14 @@ test('groupedRows returns the fixed JDwork group order with members', () => {
   assert.deepEqual(groupOrder, ['tools', 'connectors', 'market'])
   assert.deepEqual(groups.map(g => g.group), ['tools', 'connectors', 'market'])
   assert.deepEqual(groups.map(g => g.rows.map(r => r.name)), [['b'], ['c'], ['a']])
+})
+
+test('the client module declares every identifier it renders with', () => {
+  const source = readFileSync(fileURLToPath(new URL('../../dsh-plugins/client-ui-extensions/src/client.js', import.meta.url)), 'utf8')
+  for (const name of ['CONFIG_SLOT', 'NS', 'copy', 'extensionPacks', 'groupedRows']) {
+    const declared = new RegExp(`(?:import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}|export const ${name}\\b|const ${name}\\b)`)
+    assert.match(source, declared, `${name} must be declared or imported in client.js`)
+  }
+  // CONFIG_SLOT is exported from this module itself, not imported from strings.js
+  assert.match(source, /export const CONFIG_SLOT = 'eduwork\.extensions\.config'/)
 })
