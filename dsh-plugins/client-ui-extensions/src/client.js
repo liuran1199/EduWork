@@ -47,6 +47,7 @@ function Extensions({ controller, configRegistry, resolveText, t, renderSlot }) 
         h('div', { className: 'eduwork-extensions-heading' }, h('h3', null, resolveText(row.title)), h('span', null, t(row.enabled ? 'enabled' : 'disabled')),
           h(Switch, { checked: row.enabled, label: resolveText(row.title), disabled: state.busy || state.loading || Boolean(row.readOnlyReason) || (!row.enabled && Boolean(row.error)), onChange: value => row.builtin ? controller.setEnabledBuiltin(row.id, value) : controller.setEnabled(row.name, value) })),
         h('p', null, resolveText(row.description)),
+        !row.enabled && !row.readOnlyReason && h('p', { className: 'eduwork-extensions-requirement' }, t('disabledKeepsData')),
         row.requirement && h('p', { className: 'eduwork-extensions-requirement' }, resolveText(row.requirement)),
         row.entry && h('p', { className: 'eduwork-extensions-entry' }, resolveText(row.entry)),
         h('div', { className: 'eduwork-extensions-actions' }, h('code', null, `${row.builtin ? row.id : row.name}${row.version ? ' · ' + row.version : ''}`),

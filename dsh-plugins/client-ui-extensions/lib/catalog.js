@@ -7,7 +7,7 @@ export const extensions = Object.freeze([
     description: { zh: '连接官方连接器与自定义 MCP 服务器，为智能体接入外部服务。', en: 'Connect the official connectors and custom MCP servers so the agent can reach external services.' },
     requirement: { zh: '自定义 MCP 服务器会访问你填写的地址；请只添加你了解并信任的服务，不要接入未经授权的数据源。', en: 'A custom MCP server is contacted at the address you enter; add only services you know and trust.' },
     entry: { zh: '在插件页顶部的「连接器」标签中打开官方连接器与自定义 MCP 服务器。', en: 'Open the official connectors and custom MCP servers from the Connectors tab at the top of the Plugins page.' },
-    documentation: 'https://github.com/deepseek-ai/deepseek-harness/tree/main/packages/client/ui-connectors',
+    documentation: 'https://github.com/deepseek-ai/deepseek-harness/tree/main/packages/experimental/client-ui-connectors',
   },
   { name: '@deepseek-ai/dsh-experimental-plugin-market-bundle', defaultEnabled: true,
     group: 'market',
