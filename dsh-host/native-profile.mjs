@@ -293,7 +293,7 @@ async function removeProfileInstalls(profile, names, lock) {
 export async function writeNativeProfile({ profile, home, installation, bundles, optionalBundles = [], disabledByDefaultBundles = [], patches, parse = JSON.parse, yaml, migrateSchedule = false, builtinSchedule = false, seedPluginRows = [] }) {
   if (!Array.isArray(optionalBundles) || optionalBundles.some(value => typeof value !== 'string' || !bundles.includes(value))) throw new Error('Optional bundles must belong to the product bundle list')
   if (!Array.isArray(disabledByDefaultBundles) || disabledByDefaultBundles.some(value => !optionalBundles.includes(value))) throw new Error('Default-disabled bundles must be optional product bundles')
-  if (!Array.isArray(seedPluginRows) || seedPluginRows.some(value => typeof value?.id !== 'string' || typeof value?.name !== 'string') || new Set(seedPluginRows.map(row => row.id)).size !== seedPluginRows.length) throw new Error('seedPluginRows must be unique { id, name } plugin rows')
+  if (!Array.isArray(seedPluginRows) || seedPluginRows.some(value => typeof value?.id !== 'string' || typeof value?.name !== 'string' || (value.config !== undefined && (typeof value.config !== 'object' || value.config === null || Array.isArray(value.config)))) || new Set(seedPluginRows.map(row => row.id)).size !== seedPluginRows.length) throw new Error('seedPluginRows must be unique { id, name, config? } plugin rows')
   const name = '@eduwork/generated-profile'
   const bundle = join(profile, 'node_modules', name)
   for (const path of [profile, join(profile, 'node_modules'), join(profile, 'node_modules/@eduwork'), bundle]) {
@@ -426,7 +426,7 @@ export async function writeNativeProfile({ profile, home, installation, bundles,
   // the native manager can address it (a row only present in the product layer
   // is read-only there). OIDC is never seeded: disabling login must stay impossible.
   const patchPath = join(profile, 'cordis.patch.yml')
-  const seedRows = seedPluginRows.map(row => ({ id: row.id, name: row.name, disabled: false }))
+  const seedRows = seedPluginRows.map(row => ({ id: row.id, name: row.name, ...(row.config && Object.keys(row.config).length ? { config: row.config } : {}), disabled: false }))
   const stringify = yaml?.stringify ?? (value => JSON.stringify(value, null, 2))
   // Exclusive create protects both a saved native preference and an in-flight
   // settings update. Absence is the only condition that initializes the file.
@@ -437,24 +437,14 @@ export async function writeNativeProfile({ profile, home, installation, bundles,
     if (!Array.isArray(existing) || existing.some(value => !value || typeof value.id !== 'string')) throw new Error('Invalid profile patch list')
     const ids = new Set(existing.map(row => row.id))
     const missing = seedRows.filter(row => !ids.has(row.id))
-    // Rows seeded without a name by an earlier release are unaddressable to the
-    // native manager (it matches name-qualified overrides); upgrade them in place.
+    // Rows seeded by an earlier release may be nameless or lack their defaults;
+    // the manager matches name-qualified overrides and the plugin needs its
+    // config. Upgrade bare seed rows in place without touching user rows.
     const upgraded = existing.map(row => {
       const seed = seedRows.find(entry => entry.id === row.id)
-      if (seed === undefined || row.name !== undefined || Object.keys(row).some(key => key !== 'id' && key !== 'disabled')) return row
-      return { id: row.id, name: seed.name, disabled: row.disabled }
+      if (seed === undefined || Object.keys(row).some(key => key !== 'id' && key !== 'name' && key !== 'disabled')) return row
+      return { ...seed, disabled: row.disabled }
     })
     if (missing.length || JSON.stringify(upgraded) !== JSON.stringify(existing)) await writeChanged(patchPath, stringify([...upgraded, ...missing]) + '\n')
   }
-}
-
-// Edition-branded plugins (name starts with @cppu/) are user-switchable; the
-// enterprise OIDC row is excluded by name, and the explicit guard keeps login
-// un-disableable even if an edition renames it back into scope.
-export function switchableEditionPluginIds(composition) {
-  assert.ok(Array.isArray(composition), 'composition must be a patch list')
-  const selected = composition.flatMap(row => (row.insert ?? []))
-    .filter(plugin => typeof plugin?.name === 'string' && plugin.name.startsWith('@cppu/') && plugin.id !== 'enterprise-oidc')
-    .map(plugin => ({ id: plugin.id, name: plugin.name }))
-  return [...new Map(selected.map(row => [row.id, row])).values()]
 }

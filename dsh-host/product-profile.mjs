@@ -9,7 +9,7 @@ import { loadEnterpriseModelUpdates } from './enterprise-model-updates.mjs'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import { bundledConfigurationPlugins } from './configuration-plugin-options.mjs'
-import { writeNativeProfile, switchableEditionPluginIds, legacyPresetPatches, nativePresetPatches } from './native-profile.mjs'
+import { writeNativeProfile, legacyPresetPatches, nativePresetPatches } from './native-profile.mjs'
 import { isDsh030Runtime, mediaEnvironmentRelativePath, qualifiedDesktopBaseline } from './dsh-compatibility.mjs'
 import { productRuntimeLayout, productRuntimeRelativePath, RUNTIME_LAYOUT_ASAR_DSH } from './runtime-layout.mjs'
 
@@ -140,6 +140,10 @@ export async function prepareProductProfile({ product, home, shell, pluginConfig
   }
   const composition = await json(join(product, 'composition.json'))
   const installed = new Set(composition.flatMap(row => (row.insert ?? []).map(plugin => plugin.id)))
+  // Profile-owned edition plugins are defined by the profile patch, not by the
+  // product composition, so user plugin configuration must still address them.
+  const profileOwnedPlugins = (identity.profileOwnedPlugins ?? []).map(row => ({ ...row }))
+  for (const row of profileOwnedPlugins) installed.add(row.id)
   const bundleRows = []
   for (const [id, name] of Object.entries(bundledConfigurationPlugins)) if (identity.bundles?.includes(name)
     || (name === '@shlv/dsh-literature' && identity.bundles?.includes('@eduwork/dsh-literature'))) {
@@ -152,6 +156,9 @@ export async function prepareProductProfile({ product, home, shell, pluginConfig
   if (user?.remoteAccess) bundleRows.push({ id: 'eduwork-remote-access', name: '@eduwork/dsh-remote-access', config: { organization: user.remoteAccess } })
   for (const id of Object.keys(user?.pluginConfig ?? {})) {
     if (!installed.has(id)) throw new Error(`请检查配置文件 ${user.source.path}\nplugins.${id} 不属于此发行版已安装的插件`)
+  }
+  for (const row of profileOwnedPlugins) {
+    if (pluginConfig[row.id]) row.config = mergeConfig(row.config ?? {}, pluginConfig[row.id])
   }
   for (const row of composition) {
     for (const plugin of row.insert || []) {
@@ -196,7 +203,7 @@ export async function prepareProductProfile({ product, home, shell, pluginConfig
     // These deployment defaults remain below preferences saved by the UI.
     const limits = [{ id: 'eduwork-concurrency', config: { maxConcurrentRequests: user?.features?.maxConcurrentRequests ?? 3 } }]
     if (baseline.configurableSubagents) limits.push({ id: 'subagent', config: { maxActiveSubagents: user?.features?.maxActiveSubagents ?? 2 } })
-    await writeNativeProfile({ profile, home, installation: runtimeDir, bundles: identity.bundles, optionalBundles: identity.optionalBundles, disabledByDefaultBundles: identity.disabledByDefaultBundles, seedPluginRows: switchableEditionPluginIds(composition), patches: [...nativePresets, ...composition, ...bundleRows, ...desktop, ...limits, ...legacyPresets, ...patches], parse, yaml, migrateSchedule: baseline.migrateSchedule === true, builtinSchedule: baseline.builtinSchedule === true })
+    await writeNativeProfile({ profile, home, installation: runtimeDir, bundles: identity.bundles, optionalBundles: identity.optionalBundles, disabledByDefaultBundles: identity.disabledByDefaultBundles, seedPluginRows: profileOwnedPlugins, patches: [...nativePresets, ...composition, ...bundleRows, ...desktop, ...limits, ...legacyPresets, ...patches], parse, yaml, migrateSchedule: baseline.migrateSchedule === true, builtinSchedule: baseline.builtinSchedule === true })
   } else {
     await writeFile(join(profile, 'package.json'), JSON.stringify({ name: 'eduwork-desktop-profile', private: true, type: 'module', dsh: { profile: { bundles: identity.bundles } } }, null, 2) + '\n')
     await writeFile(join(profile, 'cordis.patch.yml'), JSON.stringify([...composition, ...bundleRows, ...desktop, ...patches], null, 2) + '\n')
