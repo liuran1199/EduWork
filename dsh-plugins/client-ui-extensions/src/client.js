@@ -3,6 +3,7 @@ import { Button, Switch } from '@deepseek-ai/dsh-client-ui-primitives'
 import { ExtensionsController } from './controller.js'
 import { extensionPacks, groupedRows } from '../lib/catalog.js'
 import { NS, copy } from '../lib/strings.js'
+export const CONFIG_SLOT = 'eduwork.extensions.config'
 const h = React.createElement
 export const inject = ['slots', 'locale', 'remote', 'remote.pluginManager']
 
