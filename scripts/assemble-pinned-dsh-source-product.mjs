@@ -21,7 +21,7 @@ import { copyPlugins } from './dsh030/prepare-product.mjs'
 import { adaptPrivateManifest, checkDevelopmentPlugins, installExtras, prepareDevelopmentRenderer, verifyInstalledPlugins } from './dsh030/product-inputs.mjs'
 import { readPublishedPackageLocks, verifyPublishedPackageFiles } from './published-package-inputs.mjs'
 import { pinnedDshDirectory, verifyPinnedDshReceipt } from './pinned-dsh-contract.mjs'
-import { selectOptionalProductBundles, productOptionalBundlePolicy } from './optional-product-bundles.mjs'
+import { selectOptionalProductBundles, productOptionalBundlePolicy, verifyRuntimeBundles, RUNTIME_OFFICIAL_BUNDLES } from './optional-product-bundles.mjs'
 
 const { values } = parseArgs({ options: Object.fromEntries(['runtime', 'source', 'dependencies', 'host', 'output', 'edition'].map(key => [key, { type: 'string' }])) })
 if (['runtime', 'source', 'dependencies', 'host', 'output'].some(key => !values[key])) throw new Error('Use --runtime --source --dependencies --host --output with separate qualification directories')
@@ -48,7 +48,8 @@ const packages = await checkDevelopmentPlugins(paths.runtime, paths.dependencies
 if (!packages.every(p => p.source === 'npm')) throw Error('Desktop assembly requires locked npm plugins')
 const pluginInstallLock = await readFile(join(paths.dependencies, 'package-lock.json'))
 const edition = paths.edition ? await json(join(paths.edition, 'edition/distribution.json')) : {}
-const policy = productOptionalBundlePolicy(allPublishedLocks, { ...distribution.extensionDefaults, ...edition.extensionDefaults })
+verifyRuntimeBundles(paths.runtime)
+const policy = productOptionalBundlePolicy(allPublishedLocks, { ...distribution.extensionDefaults, ...edition.extensionDefaults }, RUNTIME_OFFICIAL_BUNDLES)
 const { locks: publishedLocks, optionalBundles, disabledByDefaultBundles, excludedOptionalBundles } = selectOptionalProductBundles({
   locks: allPublishedLocks, ...policy,
   excluded: edition.excludedOptionalBundles, dependencyLock: JSON.parse(pluginInstallLock),

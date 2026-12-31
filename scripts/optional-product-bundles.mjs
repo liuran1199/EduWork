@@ -1,9 +1,32 @@
 import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
 import { extensions } from '../dsh-plugins/client-ui-extensions/lib/catalog.js'
 
-export function productOptionalBundlePolicy(locks, extensionDefaults = {}) {
+// Official DSH bundles shipped inside the pinned Runtime. They are product
+// bundles (default-enabled, toggleable, seeded once for existing profiles)
+// but are not published to the third_party locks, so the policy accepts them
+// through its third parameter after a presence check against the Runtime.
+export const RUNTIME_OFFICIAL_BUNDLES = Object.freeze([
+  '@deepseek-ai/dsh-client-ui-connectors',
+  '@deepseek-ai/dsh-experimental-plugin-market-bundle',
+])
+
+export function verifyRuntimeBundles(runtime, names = RUNTIME_OFFICIAL_BUNDLES) {
+  assert.ok(Array.isArray(names) && names.every(name => typeof name === 'string'), 'runtime bundle names must be strings')
+  const requireFromRuntime = createRequire(join(runtime, 'package.json'))
+  for (const name of names) {
+    try { requireFromRuntime.resolve(name) }
+    catch { throw new Error(`Runtime-provided bundle is missing from the pinned runtime: ${name}`) }
+  }
+  return names
+}
+
+export function productOptionalBundlePolicy(locks, extensionDefaults = {}, runtimeBundles = []) {
   const offered = new Set(locks.map(lock => lock.name))
   assert.ok(extensionDefaults && typeof extensionDefaults === 'object' && !Array.isArray(extensionDefaults), 'extensionDefaults must be a package-to-boolean map')
+  assert.ok(Array.isArray(runtimeBundles) && runtimeBundles.every(name => typeof name === 'string'), 'runtimeBundles must be an array of package names')
+  assert.ok(new Set(runtimeBundles).size === runtimeBundles.length, 'Duplicate runtime bundle')
   for (const [name, enabled] of Object.entries(extensionDefaults)) {
     assert.ok(extensions.some(row => row.name === name) && offered.has(name), `Unknown or unpublished extension default: ${name}`)
     assert.equal(typeof enabled, 'boolean', `Extension default must be boolean: ${name}`)
@@ -13,7 +36,7 @@ export function productOptionalBundlePolicy(locks, extensionDefaults = {}) {
   return {
     // Decision stays bundled with its own Skill; retain its pre-existing
     // native activation preferences without exposing a new product switch.
-    optionalBundles: ['@eduwork/dsh-decision', ...available.map(row => row.name)].filter(name => offered.has(name)),
+    optionalBundles: [...runtimeBundles, '@eduwork/dsh-decision', ...available.map(row => row.name)].filter(name => offered.has(name) || runtimeBundles.includes(name)),
     disabledByDefaultBundles: available.filter(row => !enabled(row)).map(row => row.name),
   }
 }

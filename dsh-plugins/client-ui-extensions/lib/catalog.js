@@ -1,6 +1,22 @@
 // Product metadata only: no activation state, executable paths or credentials.
 // Assembly admits an entry only after its published npm lock is available.
 export const extensions = Object.freeze([
+  { name: '@deepseek-ai/dsh-client-ui-connectors', defaultEnabled: true,
+    group: 'connectors',
+    title: { zh: '连接器', en: 'Connectors' },
+    description: { zh: '连接官方连接器与自定义 MCP 服务器，为智能体接入外部服务。', en: 'Connect the official connectors and custom MCP servers so the agent can reach external services.' },
+    requirement: { zh: '自定义 MCP 服务器会访问你填写的地址；请只添加你了解并信任的服务，不要接入未经授权的数据源。', en: 'A custom MCP server is contacted at the address you enter; add only services you know and trust.' },
+    entry: { zh: '在插件页顶部的「连接器」标签中打开官方连接器与自定义 MCP 服务器。', en: 'Open the official connectors and custom MCP servers from the Connectors tab at the top of the Plugins page.' },
+    documentation: 'https://github.com/deepseek-ai/deepseek-harness/tree/main/packages/client/ui-connectors',
+  },
+  { name: '@deepseek-ai/dsh-experimental-plugin-market-bundle', defaultEnabled: true,
+    group: 'market',
+    title: { zh: '警大插件市场', en: 'CPPU plugin market' },
+    description: { zh: '浏览并安装学校审核发布的插件和技能；索引由学校维护。', en: 'Browse and install plugins and skills reviewed by the school; the index is maintained by the school.' },
+    requirement: { zh: '插件来自学校审核的索引；安装第三方内容前请核对来源。遇到问题可在本页关闭或反馈。', en: 'Plugins come from the school-reviewed index; check the source before installing third-party content.' },
+    entry: { zh: '在插件页顶部的「发现」标签中浏览学校审核的插件与技能。', en: 'Browse school-reviewed plugins and skills from the Discover tab at the top of the Plugins page.' },
+    documentation: 'https://github.com/deepseek-ai/deepseek-harness/tree/main/packages/experimental/plugin-market-bundle',
+  },
   { name: '@eduwork/dsh-message-edit', defaultEnabled: true,
     title: { zh: '编辑消息', en: 'Edit messages' },
     description: { zh: '编辑已发送的消息并重新开始这一轮，原会话保留在归档中。', en: 'Edit a sent message and restart from that turn, keeping the original conversation in the archive.' },
@@ -48,7 +64,15 @@ export const extensions = Object.freeze([
     requirement: { zh: '前提：本机安装并登录受支持的 Codex、Claude 等 CLI。', en: 'Requires a supported Codex, Claude or other CLI installed and signed in on this computer.' },
     documentation: 'https://github.com/ECNU/EduWork/tree/main/packages/dsh-external-agents',
   },
-].map(row => Object.freeze({ documentation: `https://github.com/ECNU/EduWork/tree/main/packages/${row.name.split('/')[1]}`, ...row })))
+].map(row => Object.freeze({ group: 'tools', documentation: `https://github.com/ECNU/EduWork/tree/main/packages/${row.name.split('/')[1]}`, ...row })))
+
+// Fixed display order of the JDwork extension page. Rows without a matching
+// group are dropped by groupedRows, never guessed into a bucket.
+export const groupOrder = Object.freeze(['tools', 'connectors', 'market'])
+
+export function groupedRows(rows) {
+  return groupOrder.map(group => ({ group, rows: rows.filter(row => row.group === group) }))
+}
 
 // Task-oriented starter packs for the EduWork extensions tab. These are
 // suggestions only: nothing is enabled until the user clicks, and every item
@@ -72,4 +96,20 @@ export const extensionPacks = Object.freeze([
     description: { zh: '配好中继后，可在手机或另一台电脑的浏览器继续会话。', en: 'After a relay is configured, continue a session from a phone or another browser.' },
     extensions: ['@eduwork/dsh-remote-access'],
   },
+])
+
+// The edition's built-in plugins (distribution.json → plugins[]), shown in the
+// tools group. enterprise-oidc is listed read-only: disabling it would break
+// sign-in, and the product never seeds a profile row for it.
+export const builtins = Object.freeze([
+  { id: 'cppu-policy-search', title: { zh: '知识搜索', en: 'Knowledge search' },
+    description: { zh: '在对话中检索学校制度、办事流程与通知公告。', en: 'Search school policies, procedures and notices from the conversation.' } },
+  { id: 'cppu-data-query', title: { zh: '数据查询', en: 'Data query' },
+    description: { zh: '查询与本人相关的校内数据（当前接入一网通办办件、待办与详情）。', en: 'Query campus data related to you (onestop items, to-dos and details).' } },
+  { id: 'cppu-default-calendar', title: { zh: '校历', en: 'Academic calendar' },
+    description: { zh: '默认订阅学校校历，在日历中查看学期与假期安排。', en: 'Subscribe to the school calendar by default and see terms and holidays.' } },
+  { id: 'cppu-desktop-pet', title: { zh: '桌宠', en: 'Desktop pet' },
+    description: { zh: '桌面小宠物，随工作台一起显示。', en: 'A desktop companion shown alongside the workbench.' } },
+  { id: 'enterprise-oidc', title: { zh: '统一身份认证', en: 'Enterprise sign-in (OIDC)' },
+    description: { zh: '登录所依赖的身份认证，由学校部署管理，不可关闭。', en: 'Sign-in depends on this deployment-managed plugin; it cannot be disabled.' } },
 ])

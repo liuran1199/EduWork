@@ -322,3 +322,14 @@ test('real source assembly retains installed bundle defaults and disabled instru
   assert.equal(entries.find(entry => entry.id === 'deepseek-account').disabled, true)
   assert.equal(composition.some(row => row.insert?.some(entry => entry.id === 'agent-default-model')), false)
 })
+
+test('edition patches preset the plugin-market indexes over the bundle row config', { skip: !composeEntries }, () => {
+  const lower = [{ insert: [{ id: 'plugin-market', name: '@deepseek-ai/dsh-plugin-market', config: { indexes: [], fetchTimeoutMs: 15000 } }] }]
+  const url = 'https://jdwork.cppu.edu.cn/plugins/index.json'
+  const result = mergeDistributionConfigPatches([{ insert: [{ id: 'product', name: 'synthetic-product' }] }],
+    [{ id: 'plugin-market', config: { indexes: [url] } }], composeEntries, lower)
+  const row = result.flatMap(patch => patch.insert ?? [patch]).find(entry => entry.id === 'plugin-market')
+  assert.ok(row, 'the preset patch targets the plugin-market row')
+  assert.deepEqual(row.config.indexes, [url])
+  assert.equal(row.config.fetchTimeoutMs, 15000, 'unrelated config keys survive the shallow merge')
+})

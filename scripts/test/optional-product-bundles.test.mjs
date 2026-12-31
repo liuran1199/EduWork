@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { selectOptionalProductBundles } from '../optional-product-bundles.mjs'
+import { mkdtemp, mkdir, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { selectOptionalProductBundles, productOptionalBundlePolicy, verifyRuntimeBundles, RUNTIME_OFFICIAL_BUNDLES } from '../optional-product-bundles.mjs'
 
 const options = () => ({
   locks: [{ name: '@example/annotation', version: '1.0.0' }, { name: '@example/remote', version: '1.0.0' }, { name: '@example/core', version: '1.0.0' }],
@@ -29,4 +32,28 @@ test('rejects removing a dependency of any retained package, including nested de
     input.dependencyLock.packages['node_modules/other/node_modules/child'] = { [field]: { '@example/remote': '*' } }
     assert.throws(() => selectOptionalProductBundles(input), /depends on excluded bundle/)
   }
+})
+
+test('runtime-provided official bundles are optional and default-enabled', () => {
+  const policy = productOptionalBundlePolicy([], {}, ['@deepseek-ai/dsh-client-ui-connectors', '@deepseek-ai/dsh-experimental-plugin-market-bundle'])
+  assert.deepEqual(policy.optionalBundles.slice(0, 2), ['@deepseek-ai/dsh-client-ui-connectors', '@deepseek-ai/dsh-experimental-plugin-market-bundle'])
+  assert.ok(!policy.disabledByDefaultBundles.includes('@deepseek-ai/dsh-client-ui-connectors'))
+  assert.ok(!policy.disabledByDefaultBundles.includes('@deepseek-ai/dsh-experimental-plugin-market-bundle'))
+})
+
+test('verifyRuntimeBundles resolves shipped runtime bundles and rejects missing ones', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'runtime-bundles-'))
+  await mkdir(join(root, 'node_modules', '@deepseek-ai'), { recursive: true })
+  for (const name of RUNTIME_OFFICIAL_BUNDLES) {
+    const dir = join(root, 'node_modules', ...name.split('/'))
+    await mkdir(dir, { recursive: true })
+    await writeFile(join(dir, 'package.json'), JSON.stringify({ name, version: '1.0.0', main: 'index.js' }))
+    await writeFile(join(dir, 'index.js'), '')
+  }
+  await writeFile(join(root, 'package.json'), JSON.stringify({ name: 'runtime' }))
+  assert.deepEqual(verifyRuntimeBundles(root), RUNTIME_OFFICIAL_BUNDLES)
+  // a runtime that lacks one shipped bundle fails the build loudly
+  const bare = await mkdtemp(join(tmpdir(), 'runtime-bundles-bare-'))
+  await writeFile(join(bare, 'package.json'), JSON.stringify({ name: 'bare' }))
+  assert.throws(() => verifyRuntimeBundles(bare), /missing from the pinned runtime/)
 })
