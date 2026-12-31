@@ -102,13 +102,10 @@ for (const name of ['LICENSE', 'LICENSE-MIT', 'LICENSING.md', 'THIRD_PARTY_NOTIC
   await cp(join(paths.source, name), join(productLicenses, name))
 }
 await copySourceSkills({ repository, packages: modules, skills: distribution.skills, output: join(paths.output, 'skills') })
-const profileOwnedPlugins = distribution.plugins.filter(row => row.profileOwned === true)
-  .map(row => ({ id: row.id, name: row.name, config: row.config ?? {} }))
 const insert = [
   { id: 'eduwork-artifact-services', name: '@eduwork/dsh-artifact-services/dsh', config: { skills: false, images: { enabled: false } } },
   { id: 'eduwork-knowledge-studio', name: '@eduwork/dsh-knowledge-studio', config: { skills: false } },
-  ...distribution.plugins.filter(row => row.profileOwned !== true)
-    .map(row => ({ id: row.id, name: row.name, config: row.source === 'dsh-plugins/brand-settings-native' ? distribution.brand : row.config ?? {} })),
+  ...distribution.plugins.map(row => ({ id: row.id, name: row.name, config: row.source === 'dsh-plugins/brand-settings-native' ? distribution.brand : row.config ?? {} })),
 ]
 const exclusions = ['session-log-deepseek', 'deepseek-account', 'account-controller', 'ui-settings-account', 'plugin-package-inventory-deepseek'].map(id => ({ id, disabled: true }))
 // Provision the native settings entry once. The relay connection itself remains
@@ -125,7 +122,7 @@ const identity = { schemaVersion: 1, kind: 'eduwork-web', version: '0.0.0-dev.pi
   bundles, optionalBundles, disabledByDefaultBundles, ...(excludedOptionalBundles.length ? { excludedOptionalBundles } : {}),
   sourcePackages, externalPackages, extraRuntimePackages, publishedPackageFiles: publishedFiles,
   pluginInstallLockSHA256: createHash('sha256').update(pluginInstallLock).digest('hex'),
-  profileOwnedPlugins, omittedPackages, nativeResources: 'not-bundled', mediaTemplate,
+  omittedPackages, nativeResources: 'not-bundled', mediaTemplate,
 }
 await writeFile(join(paths.output, 'assembly.json'), JSON.stringify(identity, null, 2) + '\n')
 await writeFile(join(paths.output, 'composition.json'), JSON.stringify(composition, null, 2) + '\n')

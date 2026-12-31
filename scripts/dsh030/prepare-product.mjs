@@ -110,17 +110,10 @@ export async function prepare({ runtime, dependencies, clients, host, output, ve
     await cp(join(repository, name), join(output, 'resources/licenses/EduWork', name))
   }
   await copySourceSkills({ repository, packages: modules, skills: distribution.skills, output: join(output, 'skills') })
-  // Edition plugins marked profileOwned leave the product composition and are
-  // defined by the profile patch instead: the native manager only addresses
-  // rows whose runtime parent is the profile include (product rows stay
-  // read-only by design). Their defaults travel through the assembly.
-  const profileOwnedPlugins = distribution.plugins.filter(row => row.profileOwned === true)
-    .map(row => ({ id: row.id, name: row.name, config: row.config ?? {} }))
   const insert = [
     { id: 'eduwork-artifact-services', name: '@eduwork/dsh-artifact-services/dsh', config: { skills: false, images: { enabled: false } } },
     { id: 'eduwork-knowledge-studio', name: '@eduwork/dsh-knowledge-studio', config: { skills: false } },
-    ...distribution.plugins.filter(row => row.profileOwned !== true)
-      .map(row => ({ id: row.id, name: row.name, config: row.source === 'dsh-plugins/brand-settings-native' ? distribution.brand : row.config ?? {} })),
+    ...distribution.plugins.map(row => ({ id: row.id, name: row.name, config: row.source === 'dsh-plugins/brand-settings-native' ? distribution.brand : row.config ?? {} })),
   ]
   const exclusions = ['session-log-deepseek', 'deepseek-account', 'account-controller', 'ui-settings-account', 'plugin-package-inventory-deepseek'].map(id => ({ id, disabled: true }))
   const boot = await import(pathToFileURL(createRequire(join(d, 'package.json')).resolve('@deepseek-ai/dsh-app-boot')))
@@ -134,7 +127,7 @@ export async function prepare({ runtime, dependencies, clients, host, output, ve
   await write(join(output, 'composition.json'), composition)
   await write(join(output, 'assembly.json'), { ...dev, brand: distribution.brand, capabilities: distribution.capabilities,
     bundles, optionalBundles, disabledByDefaultBundles, sourcePackages, externalPackages, mediaTemplate, runtimePatches,
-    profileOwnedPlugins, omittedPackages: [], nativeResources: 'not-bundled' })
+    omittedPackages: [], nativeResources: 'not-bundled' })
   await installProductHost({ product: output, adapter: host })
   const assembly = await json(join(output, 'assembly.json'))
   const { desktopHost } = assembly
