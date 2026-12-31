@@ -45,6 +45,7 @@ if(values.edition){
   const runtime=await read(join(product,'d/package.json'))
   let composition=await read(join(product,'composition.json'))
   const entries=[]
+  const profileOwnedPlugins=[]
   for(const plugin of distribution.plugins){
     const destination=join(product,'d/node_modules',plugin.name)
     assert.ok(!identity.externalPackages.some(item=>item.name===plugin.name), `Edition cannot overwrite a published package: ${plugin.name}`)
@@ -56,7 +57,11 @@ if(values.edition){
     manifest.private=true
     await save(join(destination,'package.json'),manifest)
     runtime.dependencies[plugin.name]=manifest.version
-    entries.push({id:plugin.id,name:plugin.name,config:plugin.config??{}})
+    // Profile-owned plugins leave the product composition and are defined by
+    // the profile patch instead; the native manager only addresses rows whose
+    // runtime parent is the profile include. They stay installed here.
+    const row={id:plugin.id,name:plugin.name,config:plugin.config??{}}
+    ;(plugin.profileOwned===true?profileOwnedPlugins:entries).push(row)
     if(manifest.dsh?.client && await access(join(destination,'src/client.ts')).then(()=>true,error=>{if(error.code==='ENOENT')return false;throw error})) {
       assert(values['dsh030-compiler'], 'Edition client builds require the pinned desktop compiler')
       const {build}=createRequire(join(resolve(values['dsh030-compiler']),'package.json'))('esbuild')
@@ -79,7 +84,8 @@ if(values.edition){
     await save(policyFile,[...enforced,...new Set(retired).values()].map(row=>typeof row==='string'?{id:row,disabled:true}:row))
   }
   Object.assign(identity,{distribution:distribution.id,brand:distribution.brand,capabilities:distribution.capabilities,
-    editionCommit:execFileSync('git',['rev-parse','HEAD'],{cwd:edition,encoding:'utf8',windowsHide:true}).trim(),sourcePackages:[...identity.sourcePackages,...entries.map(entry=>entry.name)]})
+    editionCommit:execFileSync('git',['rev-parse','HEAD'],{cwd:edition,encoding:'utf8',windowsHide:true}).trim(),profileOwnedPlugins,
+    sourcePackages:[...identity.sourcePackages,...entries.map(entry=>entry.name)]})
   // Optional edition-owned, read-only Linux update notice configuration. It is
   // copied into the packaged desktop settings by assemble-linux; no user input
   // or remote manifest can supply URLs or enable an installer.
@@ -97,7 +103,7 @@ if(values.edition){
     await mkdir(resolve(product,'resources',resource.target,'..'),{recursive:true})
     await cp(join(edition,resource.source),join(product,'resources',resource.target),{recursive:true})
   }
-  pluginNames.push(...entries.map(entry=>entry.name))
+  pluginNames.push(...[...entries,...profileOwnedPlugins].map(entry=>entry.name))
   await save(join(product,'d/package.json'),runtime)
   await save(join(product,'composition.json'),composition)
 }
