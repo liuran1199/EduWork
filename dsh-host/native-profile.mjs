@@ -437,13 +437,16 @@ export async function writeNativeProfile({ profile, home, installation, bundles,
     if (!Array.isArray(existing) || existing.some(value => !value || typeof value.id !== 'string')) throw new Error('Invalid profile patch list')
     const ids = new Set(existing.map(row => row.id))
     const missing = seedRows.filter(row => !ids.has(row.id))
-    // Rows seeded by an earlier release may be nameless or lack their defaults;
-    // the manager matches name-qualified overrides and the plugin needs its
-    // config. Upgrade bare seed rows in place without touching user rows.
+    // Seed-matched rows keep the user's runtime state but must carry the seed
+    // defaults underneath: the manager matches name-qualified overrides and
+    // plugins may rewrite their row config without the product defaults. Fill
+    // name and missing default keys; existing keys always win.
     const upgraded = existing.map(row => {
       const seed = seedRows.find(entry => entry.id === row.id)
-      if (seed === undefined || Object.keys(row).some(key => key !== 'id' && key !== 'name' && key !== 'disabled')) return row
-      return { ...seed, disabled: row.disabled }
+      if (seed === undefined) return row
+      if (Object.keys(row).some(key => key !== 'id' && key !== 'name' && key !== 'disabled' && key !== 'config')) return row
+      const next = { id: row.id, name: row.name ?? seed.name, ...(row.config || seed.config ? { config: { ...seed.config, ...row.config } } : {}), disabled: row.disabled }
+      return JSON.stringify(next) === JSON.stringify(row) ? row : next
     })
     if (missing.length || JSON.stringify(upgraded) !== JSON.stringify(existing)) await writeChanged(patchPath, stringify([...upgraded, ...missing]) + '\n')
   }
