@@ -8,7 +8,11 @@ export function needsUserConfigInitialization({ platform = process.platform, con
   // Linux uses a per-user configuration even for publisher-owned editions
   // (their Windows portable layout is already seeded in the program directory).
   if (platform === 'linux') return true
-  return configurationOwnership === 'user' && (platform === 'darwin' || dataLayout === 'installed')
+  // The installed layout always resolves the configuration inside the user
+  // profile, so the bundled examples (e.g. product.logoFile = examples/logo.png)
+  // must be seeded next to it even when the publisher owns the configuration.
+  if (dataLayout === 'installed') return true
+  return configurationOwnership === 'user' && platform === 'darwin'
 }
 
 export async function initializeUserConfig({ product, config }) {
