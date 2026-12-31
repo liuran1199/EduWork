@@ -3,10 +3,11 @@ import { extensions, builtins } from '../lib/catalog.js'
 // UI projection, not another plugin manager. The native Host owns persistence,
 // compatibility checks, authorization, HMR and restart decisions.
 export class ExtensionsController {
-  constructor(manager, catalog = extensions) {
+constructor(manager, logger, catalog = extensions) {
     this.manager = manager; this.catalog = catalog
     this.listeners = new Set(); this.sequence = 0; this.disposed = false
     this.state = { rows: [], builtinRows: [], loading: false, busy: false, error: '', notice: '' }
+    this.logger = logger
   }
   getSnapshot = () => this.state
   subscribe = fn => { this.listeners.add(fn); return () => this.listeners.delete(fn) }
@@ -29,6 +30,8 @@ export class ExtensionsController {
         return bundle && bundle.availability !== 'missing' ? [{ ...bundle, ...entry }] : []
       })
       const plugins = await this.manager.listPlugins()
+      this.logger?.warn('[plugin-hub debug] listPlugins', JSON.stringify(plugins))
+      console.warn('[plugin-hub debug] listPlugins', JSON.stringify(plugins))
       if (!plugins.ok) throw Error('list plugins failed')
       const builtinRows = builtins.map(meta => {
         const row = plugins.value.find(plugin => plugin.entryId === meta.id)
