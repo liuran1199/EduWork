@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-31T10:19:37.426Z",
-  "fileSetSHA256": "0389a074f4623e0c669313321542e51dffdabdb40cb63be20f058bbddf7d44ca",
+  "createdAt": "2026-12-31T10:45:11.628Z",
+  "fileSetSHA256": "87ef6907b67c4a522816a56be06a4daa8cc4c1fe1556d9982ad10dd388ecfb80",
   "files": [
     {
       "path": ".gitattributes",
@@ -1957,7 +1957,7 @@
     },
     {
       "path": "dsh-host/native-profile.mjs",
-      "sha256": "24e9312152692aa24a1d085538475b7766100729ddb194b6710442d70161bb17"
+      "sha256": "eb65d9d1542c5c357c8ff9f36eac71f80c00483a07e24f79bf725d4263a79a5b"
     },
     {
       "path": "dsh-host/native-resources.mjs",
@@ -2077,7 +2077,7 @@
     },
     {
       "path": "dsh-host/test/native-profile-seed.test.mjs",
-      "sha256": "db45dd0f20619082bb11c0867ed5a623a23837d0f6a75f87e260d50aee72c91e"
+      "sha256": "a4e56598a21c07f938657bb976b76d76dab3df6f540c9140c20550cacef9cbae"
     },
     {
       "path": "dsh-host/test/native-resources.integration.test.mjs",
