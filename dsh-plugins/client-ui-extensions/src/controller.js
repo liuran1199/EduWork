@@ -1,4 +1,4 @@
-import { extensions } from '../lib/catalog.js'
+import { extensions, builtins } from '../lib/catalog.js'
 
 // UI projection, not another plugin manager. The native Host owns persistence,
 // compatibility checks, authorization, HMR and restart decisions.
@@ -6,7 +6,7 @@ export class ExtensionsController {
   constructor(manager, catalog = extensions) {
     this.manager = manager; this.catalog = catalog
     this.listeners = new Set(); this.sequence = 0; this.disposed = false
-    this.state = { rows: [], loading: false, busy: false, error: '', notice: '' }
+    this.state = { rows: [], builtinRows: [], loading: false, busy: false, error: '', notice: '' }
   }
   getSnapshot = () => this.state
   subscribe = fn => { this.listeners.add(fn); return () => this.listeners.delete(fn) }
@@ -28,7 +28,13 @@ export class ExtensionsController {
         // Do not offer an unpublished, absent or edition-excluded package.
         return bundle && bundle.availability !== 'missing' ? [{ ...bundle, ...entry }] : []
       })
-      this.patch({ rows, loading: false, error: '' })
+      const plugins = await this.manager.listPlugins({})
+      if (!plugins.ok) throw Error('list plugins failed')
+      const builtinRows = builtins.map(meta => {
+        const row = plugins.value.find(plugin => plugin.entryId === meta.id)
+        return row ? { ...row, ...meta } : { ...meta, enabled: false, readOnlyReason: 'missing' }
+      })
+      this.patch({ rows, builtinRows, loading: false, error: '' })
     } catch {
       if (sequence === this.sequence) this.patch({ loading: false, error: 'loadFailed' })
     }
@@ -46,6 +52,20 @@ export class ExtensionsController {
     } catch { error = 'changeFailed' }
     // Never infer success from the switch click or erase a persisted choice
     // after a transport reset. Read the native selection back in either case.
+    await this.refresh()
+    this.patch({ busy: false, notice, error: error || this.state.error })
+  }
+  async setEnabledBuiltin(id, enabled) {
+    const row = this.state.builtinRows.find(item => item.id === id)
+    if (this.disposed || this.state.busy || !row || row.readOnlyReason || !row.patchId) return
+    this.patch({ busy: true, error: '', notice: '' })
+    let error = '', notice = ''
+    try {
+      const result = await this.manager.setPluginEnabled(id, enabled)
+      if (!result.ok || result.value.application === 'failed' || result.value.application === 'cancelled') error = 'changeFailed'
+      else if (result.value.application === 'restart-required') notice = 'restartRequired'
+      else if (result.value.application !== 'applied') notice = 'notApplied'
+    } catch { error = 'changeFailed' }
     await this.refresh()
     this.patch({ busy: false, notice, error: error || this.state.error })
   }

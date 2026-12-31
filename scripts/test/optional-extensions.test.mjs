@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ExtensionsController } from '../../dsh-plugins/client-ui-extensions/src/controller.js'
+const listPlugins = async () => ok([])
+import { extensions } from '../../dsh-plugins/client-ui-extensions/lib/catalog.js'
 import { productOptionalBundlePolicy, selectOptionalProductBundles } from '../optional-product-bundles.mjs'
 const name = '@eduwork/dsh-external-agents'
 const bundle = (enabled = false) => ({ name, enabled, availability: 'installation', installed: false, version: '0.1.0' })
@@ -49,6 +51,7 @@ test('passes the options argument required by the RC5 Remote on initial read and
       calls.push(args)
       return calls.length === 1 ? { ok: false } : ok([bundle()])
     },
+    listPlugins,
   })
   await controller.refresh()
   assert.equal(controller.state.error, 'loadFailed')
@@ -58,7 +61,7 @@ test('passes the options argument required by the RC5 Remote on initial read and
   assert.equal(controller.state.rows[0].name, name)
 })
 test('lists available custom installation bundles; absent packages and unrelated packages stay out', async () => {
-  const controller = new ExtensionsController({ listBundles: async () => ok([bundle(), { name: 'unrelated', availability: 'profile' }]) })
+  const controller = new ExtensionsController({ listBundles: async () => ok([bundle(), { name: 'unrelated', availability: 'profile' }]), listPlugins })
   await controller.refresh()
   assert.equal(controller.state.rows.length, 1)
   assert.equal(controller.state.rows[0].enabled, false)
@@ -66,7 +69,7 @@ test('lists available custom installation bundles; absent packages and unrelated
   await controller.refresh(); assert.deepEqual(controller.state.rows, [])
 })
 test('a newer native state wins over a delayed response and disposed views cannot update', async () => {
-  const first = deferred(), controller = new ExtensionsController({ listBundles: () => first.promise })
+  const first = deferred(), controller = new ExtensionsController({ listBundles: () => first.promise, listPlugins })
   const old = controller.refresh()
   controller.manager.listBundles = async () => ok([bundle(true)])
   await controller.refresh(); first.resolve(ok([bundle(false)])); await old
@@ -77,7 +80,7 @@ test('a newer native state wins over a delayed response and disposed views canno
 })
 test('enable uses the official lifecycle once and shows a required restart without pretending it ran', async () => {
   const change = deferred(); let enabled = false, calls = 0
-  const controller = new ExtensionsController({ listBundles: async () => ok([bundle(enabled)]), setBundleEnabled: async (pkg, value) => { assert.equal(pkg, name); calls++; enabled = value; return change.promise } })
+  const controller = new ExtensionsController({ listBundles: async () => ok([bundle(enabled)]), setBundleEnabled: async (pkg, value) => { assert.equal(pkg, name); calls++; enabled = value; return change.promise }, listPlugins })
   await controller.refresh()
   const pending = controller.setEnabled(name, true)
   assert.equal(controller.state.rows[0].enabled, false)
@@ -89,13 +92,13 @@ test('enable uses the official lifecycle once and shows a required restart witho
 })
 test('a lost response after persistence is read back instead of silently reverted', async () => {
   let enabled = false
-  const controller = new ExtensionsController({ listBundles: async () => ok([bundle(enabled)]), setBundleEnabled: async () => { enabled = true; throw Error('disconnected') } })
+  const controller = new ExtensionsController({ listBundles: async () => ok([bundle(enabled)]), setBundleEnabled: async () => { enabled = true; throw Error('disconnected') }, listPlugins })
   await controller.refresh(); await controller.setEnabled(name, true)
   assert.equal(controller.state.rows[0].enabled, true)
   assert.equal(controller.state.error, 'changeFailed')
 })
 test('native lifecycle failures remain failures even when the selection was saved', async () => {
-  const controller = new ExtensionsController({ listBundles: async () => ok([bundle(true)]), setBundleEnabled: async () => ok({ application: 'failed', changed: true, error: { code: 'operation-error' } }) })
+  const controller = new ExtensionsController({ listBundles: async () => ok([bundle(true)]), setBundleEnabled: async () => ok({ application: 'failed', changed: true, error: { code: 'operation-error' } }), listPlugins })
   await controller.refresh(); await controller.setEnabled(name, true)
   assert.equal(controller.state.error, 'changeFailed')
   assert.equal(controller.state.notice, '')
@@ -106,7 +109,7 @@ test('native lifecycle failures remain failures even when the selection was save
 })
 test('read errors and deployment protection do not dispatch mutations', async () => {
   let called = false
-  const controller = new ExtensionsController({ listBundles: async () => ok([{ ...bundle(), readOnlyReason: 'management-required' }]), setBundleEnabled: async () => { called = true } })
+  const controller = new ExtensionsController({ listBundles: async () => ok([{ ...bundle(), readOnlyReason: 'management-required' }]), setBundleEnabled: async () => { called = true }, listPlugins })
   await controller.refresh(); await controller.setEnabled(name, true); await controller.setEnabled('unknown', true)
   assert.equal(called, false)
   controller.manager.listBundles = async () => ({ ok: false })
@@ -126,6 +129,7 @@ test('extension reads pass one explicit options object required by the DSH 0.3 r
       }
       return fail ? { ok: false } : ok([bundle()])
     },
+    listPlugins,
   })
   await controller.refresh()
   assert.equal(controller.state.error, '')
@@ -149,6 +153,7 @@ test('starter packs only enable missing actionable extensions and keep existing 
   const controller = new ExtensionsController({
     listBundles: async () => ok(rows),
     setBundleEnabled: async (name, enabled) => { calls.push([name, enabled]); rows = rows.map(item => item.name === name ? { ...item, enabled } : item); return ok({ application: 'applied' }) },
+    listPlugins,
   })
   await controller.refresh()
   await controller.enablePack([literature, verymath, diagram])
@@ -156,4 +161,17 @@ test('starter packs only enable missing actionable extensions and keep existing 
   assert.equal(controller.state.rows.find(item => item.name === verymath).enabled, true)
   assert.equal(controller.state.rows.find(item => item.name === literature).enabled, true)
   assert.equal(controller.state.rows.find(item => item.name === diagram).enabled, false)
+})
+
+test('the JDwork extension catalog carries connectors and the school plugin market with their own documentation', () => {
+  for (const name of ['@deepseek-ai/dsh-client-ui-connectors', '@deepseek-ai/dsh-experimental-plugin-market-bundle']) {
+    const row = extensions.find(entry => entry.name === name)
+    assert.ok(row, `${name} is listed`)
+    assert.equal(row.defaultEnabled, true)
+    assert.ok(!row.documentation.includes('ECNU/EduWork'), `${name} documentation must not point at the public fork default`)
+    assert.match(row.documentation, /deepseek-ai\/deepseek-harness/)
+    assert.ok(row.title.zh && row.title.en && row.description.zh && row.description.en)
+  }
+  assert.match(extensions.find(e => e.name === '@deepseek-ai/dsh-client-ui-connectors').requirement.zh, /信任/)
+  assert.match(extensions.find(e => e.name === '@deepseek-ai/dsh-experimental-plugin-market-bundle').requirement.zh, /审核/)
 })

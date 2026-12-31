@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile, rename, lstat, unlink, readdir, rm } from 'node:fs/promises'
+import assert from 'node:assert/strict'
 import { dirname, join, resolve } from 'node:path'
 import { randomUUID, createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
@@ -289,9 +290,10 @@ async function removeProfileInstalls(profile, names, lock) {
 // Generated deployment defaults are an ordinary bundle BELOW the native user
 // patch. Never regenerate the latter: Settings writes it through configEditor.
 // This profile lives beside the 0.1.5 profile for rollback, in the same DSH home.
-export async function writeNativeProfile({ profile, home, installation, bundles, optionalBundles = [], disabledByDefaultBundles = [], patches, parse = JSON.parse, yaml, migrateSchedule = false, builtinSchedule = false }) {
+export async function writeNativeProfile({ profile, home, installation, bundles, optionalBundles = [], disabledByDefaultBundles = [], patches, parse = JSON.parse, yaml, migrateSchedule = false, builtinSchedule = false, seedPluginRows = [] }) {
   if (!Array.isArray(optionalBundles) || optionalBundles.some(value => typeof value !== 'string' || !bundles.includes(value))) throw new Error('Optional bundles must belong to the product bundle list')
   if (!Array.isArray(disabledByDefaultBundles) || disabledByDefaultBundles.some(value => !optionalBundles.includes(value))) throw new Error('Default-disabled bundles must be optional product bundles')
+  if (!Array.isArray(seedPluginRows) || seedPluginRows.some(value => typeof value !== 'string') || new Set(seedPluginRows).size !== seedPluginRows.length) throw new Error('seedPluginRows must be unique plugin ids')
   const name = '@eduwork/generated-profile'
   const bundle = join(profile, 'node_modules', name)
   for (const path of [profile, join(profile, 'node_modules'), join(profile, 'node_modules/@eduwork'), bundle]) {
@@ -420,8 +422,31 @@ export async function writeNativeProfile({ profile, home, installation, bundles,
   await writeChanged(manifestPath, json({ name: 'eduwork-desktop-profile', private: true, type: 'module', ...savedManifest,
     dsh: { ...savedManifest.dsh, profile: { ...savedManifest.dsh?.profile,
       bundles: [...new Set([...defaults, ...savedBundles].filter(value => value !== name)), name] } } }))
+  // The product pre-seeds one profile row per user-switchable edition plugin so
+  // the native manager can address it (a row only present in the product layer
+  // is read-only there). OIDC is never seeded: disabling login must stay impossible.
+  const patchPath = join(profile, 'cordis.patch.yml')
+  const seedRows = seedPluginRows.map(id => ({ id, disabled: false }))
+  const stringify = yaml?.stringify ?? (value => JSON.stringify(value, null, 2))
   // Exclusive create protects both a saved native preference and an in-flight
   // settings update. Absence is the only condition that initializes the file.
-  try { await writeFile(join(profile, 'cordis.patch.yml'), '[]\n', { flag: 'wx', mode: 0o600 }) }
-  catch (error) { if (error.code !== 'EEXIST') throw error }
+  try { await writeFile(patchPath, stringify(seedRows) + '\n', { flag: 'wx', mode: 0o600 }) }
+  catch (error) {
+    if (error.code !== 'EEXIST') throw error
+    const existing = parse(await readFile(patchPath, 'utf8'))
+    if (!Array.isArray(existing) || existing.some(value => !value || typeof value.id !== 'string')) throw new Error('Invalid profile patch list')
+    const ids = new Set(existing.map(row => row.id))
+    const missing = seedRows.filter(row => !ids.has(row.id))
+    if (missing.length) await writeChanged(patchPath, stringify([...existing, ...missing]) + '\n')
+  }
+}
+
+// Edition-branded plugins (name starts with @cppu/) are user-switchable; the
+// enterprise OIDC row is excluded by name, and the explicit guard keeps login
+// un-disableable even if an edition renames it back into scope.
+export function switchableEditionPluginIds(composition) {
+  assert.ok(Array.isArray(composition), 'composition must be a patch list')
+  return [...new Set(composition.flatMap(row => (row.insert ?? []))
+    .filter(plugin => typeof plugin?.name === 'string' && plugin.name.startsWith('@cppu/') && plugin.id !== 'enterprise-oidc')
+    .map(plugin => plugin.id))]
 }

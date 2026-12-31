@@ -9,7 +9,7 @@ import { omittedEdges } from '../omit-runtime-packages.mjs'
 import { installProductHost } from '../../dsh-host/install-product-host.mjs'
 import { copySourceSkills } from '../copy-source-skills.mjs'
 import { loadDistributionBundleLayers, mergeDistributionConfigPatches } from '../distribution-config-patches.mjs'
-import { productOptionalBundlePolicy } from '../optional-product-bundles.mjs'
+import { productOptionalBundlePolicy, verifyRuntimeBundles, RUNTIME_OFFICIAL_BUNDLES } from '../optional-product-bundles.mjs'
 import { verifyMediaTemplate } from '../verify-media-template.mjs'
 import { adaptPrivateManifest, checkDevelopmentPlugins, developmentIdentity, digest, installExtras, json, prepareDevelopmentRenderer, publishedPluginReceipt } from './product-inputs.mjs'
 
@@ -81,7 +81,8 @@ export async function prepare({ runtime, dependencies, clients, host, output, ve
   const published = externalPackages.every(p => p.source === 'npm')
   const distribution = await json(join(clients, 'config/distributions/generic.json'))
   assert(distribution.plugins.some(p => p.id === 'eduwork-browser' && p.name === '@eduwork/dsh-browser-upstream'))
-  const { optionalBundles, disabledByDefaultBundles } = productOptionalBundlePolicy(externalPackages, distribution.extensionDefaults)
+  verifyRuntimeBundles(runtime)
+  const { optionalBundles, disabledByDefaultBundles } = productOptionalBundlePolicy(externalPackages, distribution.extensionDefaults, RUNTIME_OFFICIAL_BUNDLES)
   const bundles = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@eduwork/dsh-memory', '@eduwork/dsh-academic-calendar', ...optionalBundles]
   const d = join(output, 'd'), modules = join(d, 'node_modules')
   await mkdir(output)
