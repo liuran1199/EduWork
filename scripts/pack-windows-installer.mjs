@@ -1500,7 +1500,9 @@ export function installerProject({ desktop, release, electronVersion, artifactsD
         allowElevation: false,
         packElevateHelper: false,
         allowToChangeInstallationDirectory: false,
-        createDesktopShortcut: false,
+        // Campus users expect a Desktop icon; electron-builder keeps the link
+        // in $newDesktopLink so the uninstaller above still removes it.
+        createDesktopShortcut: 'always',
         createStartMenuShortcut: true,
         runAfterFinish: false,
         uninstallDisplayName: desktop.productName,
