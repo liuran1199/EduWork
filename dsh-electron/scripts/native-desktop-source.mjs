@@ -5,6 +5,15 @@ export function adaptNativeDesktopSource(file, source) {
     if (source.split(from).length !== 2) throw new Error(`Native desktop anchor changed in ${file}: ${from.slice(0, 80)}`)
     source = source.replace(from, to)
   }
+  if (file.endsWith('/browser-guests.ts')) {
+    // Guest webviews get Chrome's lenient handling of `SameSite=None` cookies
+    // that lack `Secure` (Chromium/Electron drops them, which breaks the campus
+    // onestop login hand-off). Scope: HTTPS responses in the guest session only.
+    replace("import { DESKTOP_IPC } from './ipc.ts'\n",
+      "import { DESKTOP_IPC } from './ipc.ts'\nimport { installSidebarCookieCompat } from './sidebar-cookie-compat.mjs'\n")
+    replace("        : !['about:', 'data:', 'blob:'].includes(url.protocol) })\n    })\n  }\n",
+      "        : !['about:', 'data:', 'blob:'].includes(url.protocol) })\n    })\n    installSidebarCookieCompat(browserSession)\n  }\n")
+  }
   if (file.endsWith('/main.ts')) {
     const start = source.indexOf('function createWindow(')
     const end = source.indexOf('\nasync function main()', start)

@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-31T06:25:22.488Z",
-  "fileSetSHA256": "6aea8353efca228a1dd566b89a30e7f197eb2e9120312c5167d71bdaafec07ae",
+  "createdAt": "2026-12-31T06:57:39.317Z",
+  "fileSetSHA256": "793f1631b925fc71ddfd2c5f66b4114d70d96051c5928e630bd985f812ad622a",
   "files": [
     {
       "path": ".gitattributes",
@@ -1125,7 +1125,7 @@
     },
     {
       "path": "dsh-electron/scripts/build-shell.mjs",
-      "sha256": "fb0b536d286e0ed91f1fdb970cd643a43f8f80a8f29f8f9a99da11359e551b20"
+      "sha256": "02c19241bc270b1b9fc611b04f79f1e66078af48f1266173d11ef4df0fcebf08"
     },
     {
       "path": "dsh-electron/scripts/create-macos-archive.mjs",
@@ -1145,7 +1145,7 @@
     },
     {
       "path": "dsh-electron/scripts/native-desktop-source.mjs",
-      "sha256": "4cdc1399fcf47488ed738d003b54d62e9efb23b4f761b2c70cd1bde423c00a3b"
+      "sha256": "42c7749657964a2559bbc8b4a38da9b820aa7374cc29f1234d6fa47609f5a025"
     },
     {
       "path": "dsh-electron/scripts/node-bin/node.cmd",
@@ -1442,6 +1442,10 @@
     {
       "path": "dsh-electron/src/sidebar-browser.mjs",
       "sha256": "413ef61358616ba519e146b4f6ea5e7b693bf867641d2140ba3a8501d038a450"
+    },
+    {
+      "path": "dsh-electron/src/sidebar-cookie-compat.mjs",
+      "sha256": "353146febe751507ee734f3ecca12a546b1fc35476106ff55c17d381bc1dfca9"
     },
     {
       "path": "dsh-electron/src/software-update-control.mjs",
@@ -1758,6 +1762,10 @@
     {
       "path": "dsh-electron/tests/sidebar-browser.test.mjs",
       "sha256": "0b6c1426999feb641b8a0f397bbef17b99d1f98d88b91ea2cdb335ba3e6e5d5d"
+    },
+    {
+      "path": "dsh-electron/tests/sidebar-cookie-compat.test.mjs",
+      "sha256": "7a1fa626b9aad6e1ba074e5438d12fc350b457676b7dd8ca70de9aee4fa840bc"
     },
     {
       "path": "dsh-electron/tests/software-update-control.test.mjs",
