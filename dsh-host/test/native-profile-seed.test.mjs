@@ -46,7 +46,8 @@ test('an existing profile keeps the user state and upgrades bare seed rows with 
   assert.deepEqual(rows.find(row => row.id === 'cppu-desktop-pet'),
     { id: 'cppu-desktop-pet', name: '@cppu/dsh-desktop-pet', config: { enabled: false, skin: 'cppu-shield' }, disabled: false })
   const query = rows.find(row => row.id === 'cppu-data-query')
-  assert.equal(query.config.gatewayUrl, 'https://user.example', 'user config rows are never rewritten')
+  assert.equal(query.config.gatewayUrl, 'https://user.example', 'user values win over the seed defaults')
+  assert.equal(query.config.oidcProfileId, 'cppu-ai', 'missing default keys are refilled under the user state')
   assert.equal(query.config.ready, true)
   assert.deepEqual(rows.find(row => row.id === 'cppu-default-calendar'),
     { id: 'cppu-default-calendar', name: '@cppu/dsh-plugin-default-calendar', config: { label: '学校校历', url: 'https://jdwork.cppu.edu.cn/calendar/current.json' }, disabled: false })
