@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-31T09:10:09.746Z",
-  "fileSetSHA256": "1a116e7fcfce8303571e4103c5d6fc0b85ba8efd7ccbae977dfefe8153b92af5",
+  "createdAt": "2026-12-31T09:32:49.684Z",
+  "fileSetSHA256": "6ac958977393ea6b9cc5d086cc612914624c8e9e2de72732b2324d06da6c21dc",
   "files": [
     {
       "path": ".gitattributes",
@@ -3065,7 +3065,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-extensions/lib/catalog.js",
-      "sha256": "c6f31cbcb1d52034f702c94f12a522430d46fc1e75a43cba6d6f18969a1b3d9a"
+      "sha256": "5e4b9c7aba1020476db2e006adbdb00cefddc9b37e76e537fd8381e612558f22"
     },
     {
       "path": "dsh-plugins/client-ui-extensions/lib/index.js",
@@ -3073,7 +3073,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-extensions/lib/strings.js",
-      "sha256": "416bde2f4eea1f788fd67bf8b84d005b1ca60dd94990266566bb78e862b63c92"
+      "sha256": "cc492421cf27b4f22d545756fcf927633cefc802fc05eeb2c0ed09a691362f14"
     },
     {
       "path": "dsh-plugins/client-ui-extensions/package.json",
@@ -3089,7 +3089,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-extensions/src/client.js",
-      "sha256": "3aa8cbcd6dbc5e033524c6c4e19d3000fa3389f4e0cba3cfc328c6d1f4c2da3f"
+      "sha256": "584e158affdab1b20a0061a93765e1799f7e2924e3cd63135bbf9019a987b246"
     },
     {
       "path": "dsh-plugins/client-ui-extensions/src/controller.js",
@@ -25941,7 +25941,7 @@
     },
     {
       "path": "scripts/test/jdwork-extensions-ui.test.mjs",
-      "sha256": "a0c5a46f2a158c361b36dd16baf6b266bf1e46ad9410ce4ea1b9315b865ce57f"
+      "sha256": "bccf21e99c7b495472841d19622bb3eceec68840facab3456407d555fde41236"
     },
     {
       "path": "scripts/test/macos-update-delta.test.mjs",

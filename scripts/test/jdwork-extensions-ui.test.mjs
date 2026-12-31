@@ -10,7 +10,8 @@ test('the extensions tab is JDwork-branded with zh/en copy and group/entry label
   assert.equal(copy.zh.title, 'JDwork 扩展')
   assert.equal(copy.en.title, 'JDwork extensions')
   assert.ok(copy.zh.groupTools && copy.zh.groupConnectors && copy.zh.groupMarket)
-  assert.ok(copy.zh.entryConnectors && copy.zh.entryMarket)
+  assert.ok(copy.zh.disabledKeepsData && copy.en.disabledKeepsData)
+  assert.match(copy.zh.disabledKeepsData, /保留你的配置和数据/)
 })
 
 test('catalog rows carry groups and in-row path guidance for connectors and the market', () => {
@@ -20,6 +21,7 @@ test('catalog rows carry groups and in-row path guidance for connectors and the 
   assert.equal(market.group, 'market')
   assert.match(connectors.entry.zh, /连接器/)
   assert.match(market.entry.zh, /发现/)
+  assert.equal(connectors.documentation, 'https://github.com/deepseek-ai/deepseek-harness/tree/main/packages/experimental/client-ui-connectors')
   for (const row of extensions) {
     assert.ok(['tools', 'connectors', 'market'].includes(row.group))
   }
