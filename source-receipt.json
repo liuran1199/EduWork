@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-31T12:29:37.606Z",
-  "fileSetSHA256": "47f645113896a6cfe25614c54379ded82819dd77b083040c1e329ba6fc576219",
+  "createdAt": "2026-12-31T13:00:58.234Z",
+  "fileSetSHA256": "16c15072905251eff1b17c1c390a28750b9643556542d28f3bc42e0815b6cf5f",
   "files": [
     {
       "path": ".gitattributes",
@@ -25797,7 +25797,7 @@
     },
     {
       "path": "scripts/prepare-pinned-dsh-product.mjs",
-      "sha256": "f61403e319205e3d87f5f27e99ba25418b34a93a2031e2f80e7f0373ac4ead8d"
+      "sha256": "46544b32a115e02ad47eb269998d99a223b5bb182754a0de05e8a4cf499543a1"
     },
     {
       "path": "scripts/prepare-windows-portable-extractor.ps1",
