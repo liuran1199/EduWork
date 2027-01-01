@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2027-01-01T11:13:47.034Z",
-  "fileSetSHA256": "58903c682466dd483de57bfc01cdeca40f7047a5d11a24707c4253d195ac5774",
+  "createdAt": "2027-01-01T11:39:58.785Z",
+  "fileSetSHA256": "115b76143630be6bb36eb2d64374c14b94299288bbaaa6aefd0f5b1e24e4beae",
   "files": [
     {
       "path": ".gitattributes",
@@ -3077,11 +3077,11 @@
     },
     {
       "path": "dsh-plugins/client-ui-extensions/lib/strings.js",
-      "sha256": "de17fa11021d5387fe87c0645c5fc66bf444bfcec4aed79d9d4809253ff4961f"
+      "sha256": "f14ebe76507a82d314950dd745ca04d0f79928f33feb9df80d541d35ffd4d404"
     },
     {
       "path": "dsh-plugins/client-ui-extensions/lib/submission-service.js",
-      "sha256": "e46cf23b7a1595fb0213117797c22c51df7c68f6e80d7f31d769dbdaac05130c"
+      "sha256": "6c92391737b25212e7ee64035b16a98e2c741785695a87668dea32cd88c9f967"
     },
     {
       "path": "dsh-plugins/client-ui-extensions/lib/typert.host.js",
@@ -3109,7 +3109,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-extensions/src/submission-ui.js",
-      "sha256": "7dce4f34e376457c05a5b21a976370e5b12987abc1206764d32b49a993cce119"
+      "sha256": "b044dd20a07016276b31a6653a10d4aac415cb8f577310f3b633e96683904242"
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/build-client.mjs",
