@@ -36,7 +36,11 @@ constructor(manager, catalog = extensions) {
         // matches the real manager output.
         const row = plugins.value.find(plugin =>
           plugin.entryId === meta.id || plugin.patchId === meta.id || (typeof plugin.entryId === 'string' && plugin.entryId.endsWith(':' + meta.id)))
-        return row ? { ...row, ...meta } : { ...meta, enabled: false, readOnlyReason: 'missing' }
+        if (!row) return { ...meta, enabled: false, readOnlyReason: 'missing' }
+        // OIDC must never be switchable: sign-in depends on it. Lock it here
+        // even when the manager would accept the toggle.
+        if (meta.id === 'enterprise-oidc') return { ...row, ...meta, readOnlyReason: row.readOnlyReason ?? 'management-required' }
+        return { ...row, ...meta }
       })
       this.patch({ rows, builtinRows, loading: false, error: '' })
     } catch {
@@ -61,11 +65,13 @@ constructor(manager, catalog = extensions) {
   }
   async setEnabledBuiltin(id, enabled) {
     const row = this.state.builtinRows.find(item => item.id === id)
-    if (this.disposed || this.state.busy || !row || row.readOnlyReason || !row.patchId) return
+    if (this.disposed || this.state.busy || !row || row.readOnlyReason || !row.patchId || id === 'enterprise-oidc') return
     this.patch({ busy: true, error: '', notice: '' })
     let error = '', notice = ''
     try {
-      const result = await this.manager.setPluginEnabled(id, enabled)
+      // The manager matches listPlugins entries by their full entry id
+      // (e.g. include:cppu-data-query), not the bare plugin id.
+      const result = await this.manager.setPluginEnabled(row.entryId ?? id, enabled)
       if (!result.ok || result.value.application === 'failed' || result.value.application === 'cancelled') error = 'changeFailed'
       else if (result.value.application === 'restart-required') notice = 'restartRequired'
       else if (result.value.application !== 'applied') notice = 'notApplied'
