@@ -17,6 +17,13 @@ export const extensions = Object.freeze([
     entry: { zh: '在插件页顶部的「发现」标签中浏览学校审核的插件与技能。', en: 'Browse school-reviewed plugins and skills from the Discover tab at the top of the Plugins page.' },
     documentation: 'https://github.com/deepseek-ai/deepseek-harness/tree/main/packages/experimental/plugin-market-bundle',
   },
+  { name: 'dshmarket', defaultEnabled: true,
+    group: 'thirdParty',
+    title: { zh: '社区插件市场', en: 'Community plugin market' },
+    description: { zh: '浏览与安装社区维护的插件；收录≠背书。', en: 'Browse and install community-maintained plugins; a listing is not an endorsement.' },
+    requirement: { zh: '第三方内容，未经过学校审核。学校已关闭其匿名计数、赞助、评论与市场自更新；安装前请核对来源与权限。', en: 'Third-party, unreviewed content. The school disables its anonymous count, sponsors, comments and market self-update; check each source and permission before installing.' },
+    documentation: 'https://dshmarket.com/zh/guides/',
+  },
   { name: '@eduwork/dsh-message-edit', defaultEnabled: true,
     title: { zh: '编辑消息', en: 'Edit messages' },
     description: { zh: '编辑已发送的消息并重新开始这一轮，原会话保留在归档中。', en: 'Edit a sent message and restart from that turn, keeping the original conversation in the archive.' },
@@ -65,38 +72,6 @@ export const extensions = Object.freeze([
     documentation: 'https://github.com/ECNU/EduWork/tree/main/packages/dsh-external-agents',
   },
 ].map(row => Object.freeze({ group: 'tools', documentation: `https://github.com/ECNU/EduWork/tree/main/packages/${row.name.split('/')[1]}`, ...row })))
-
-// Fixed display order of the JDwork extension page. Rows without a matching
-// group are dropped by groupedRows, never guessed into a bucket.
-export const groupOrder = Object.freeze(['tools', 'connectors', 'market'])
-
-export function groupedRows(rows) {
-  return groupOrder.map(group => ({ group, rows: rows.filter(row => row.group === group) }))
-}
-
-// Task-oriented starter packs for the EduWork extensions tab. These are
-// suggestions only: nothing is enabled until the user clicks, and every item
-// still goes through the native plugin manager with its own state/permissions.
-export const extensionPacks = Object.freeze([
-  {
-    id: 'research',
-    title: { zh: '科研', en: 'Research' },
-    description: { zh: '文献检索、数学科研与图表绘制，按需启用。', en: 'Literature search, math research and diagramming, enabled only when you choose.' },
-    extensions: ['@eduwork/dsh-literature', '@eduwork/dsh-verymath', '@eduwork/dsh-diagram'],
-  },
-  {
-    id: 'office',
-    title: { zh: '办公', en: 'Office' },
-    description: { zh: '配置邮箱后，用邮件助手查信、起草和发信。', en: 'Read, draft and send mail after you configure an account.' },
-    extensions: ['@eduwork/dsh-mail'],
-  },
-  {
-    id: 'remote',
-    title: { zh: '远程', en: 'Remote' },
-    description: { zh: '配好中继后，可在手机或另一台电脑的浏览器继续会话。', en: 'After a relay is configured, continue a session from a phone or another browser.' },
-    extensions: ['@eduwork/dsh-remote-access'],
-  },
-])
 
 // The edition's built-in plugins (distribution.json → plugins[]), shown in the
 // tools group. enterprise-oidc is listed read-only: disabling it would break

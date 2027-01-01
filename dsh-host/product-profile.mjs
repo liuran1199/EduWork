@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, lstat, readlink, symlink, unlink, realpath, rename, open } from 'node:fs/promises'
+import { access, readFile, writeFile, mkdir, lstat, readlink, symlink, unlink, realpath, rename, open, rm } from 'node:fs/promises'
 import { isAbsolute, join, relative, resolve, sep, dirname, basename } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { prepareProductPresets } from './product-presets.mjs'
@@ -57,7 +57,7 @@ export async function checkDesktopHomeOwner({ home, shell, distribution }) {
   return owner
 }
 
-export async function prepareProductProfile({ product, home, shell, pluginConfig = {}, patches = [], enterpriseProfile, userConfig, configurationOwnership = 'user', managedContent = {}, platform = process.platform }) {
+export async function prepareProductProfile({ product, home, shell, pluginConfig = {}, patches = [], enterpriseProfile, userConfig, configurationOwnership = 'user', managedContent = {}, platform = process.platform, safeMode = false }) {
   if(!['user','publisher'].includes(configurationOwnership))throw new Error('Unknown desktop configuration ownership')
   product = await canonical(product); home = await canonical(home)
   if (!['electron', 'wails'].includes(shell)) throw new Error('Unknown desktop shell')
@@ -102,12 +102,13 @@ export async function prepareProductProfile({ product, home, shell, pluginConfig
   const owner = await checkDesktopHomeOwner({ home, shell, distribution: identity.distribution })
   await mkdir(home, { recursive: true })
   if (owner === undefined) await atomicJSON(join(home, '.eduwork-desktop-home.json'), { schemaVersion: 1, shell, distribution: identity.distribution })
-  const profile = await canonical(join(home, 'profiles', native ? 'desktop-017' : 'desktop'))
+  const profile = await canonical(join(home, 'profiles', native ? (safeMode ? 'desktop-017-safe' : 'desktop-017') : (safeMode ? 'desktop-safe' : 'desktop')))
   const target = await canonical(join(runtimeDir, 'node_modules'))
   if (!inside(home, profile) || !inside(product, target)) throw new Error('Desktop profile or modules link escapes its owned directory')
   const link = join(profile, 'node_modules')
   const receiptFile = join(profile, '.eduwork-module-link.json')
   const pendingFile = join(profile, '.eduwork-module-link.pending.json')
+  if (safeMode) await rm(profile, { recursive: true, force: true })
   await mkdir(profile, { recursive: true })
   if (!native) {
   const entry = await lstat(link).catch(error => { if (error.code === 'ENOENT') return null; throw error })
@@ -150,6 +151,14 @@ export async function prepareProductProfile({ product, home, shell, pluginConfig
   // entry from that bundle's patch, so the organization's relay is a row of its own. The user still
   // switches remote access on; a bundle installed while the app runs gets the relay after a restart.
   if (user?.remoteAccess) bundleRows.push({ id: 'eduwork-remote-access', name: '@eduwork/dsh-remote-access', config: { organization: user.remoteAccess } })
+  // Safe mode loads only the product's required bundles. Optional product
+  // bundles (the provider, assistants and user-installed plugins) stay in the
+  // normal profile untouched. Only config rows that belong to required
+  // bundles are carried into the temporary profile.
+  const shippedBundles = identity.bundles.filter(name => !(identity.optionalBundles ?? []).includes(name))
+  const safeConfigIds = new Set(Object.entries(bundledConfigurationPlugins)
+    .filter(([, name]) => shippedBundles.includes(name)).map(([id]) => id))
+  const effectiveBundleRows = safeMode ? bundleRows.filter(row => safeConfigIds.has(row.id)) : bundleRows
   for (const id of Object.keys(user?.pluginConfig ?? {})) {
     if (!installed.has(id)) throw new Error(`请检查配置文件 ${user.source.path}\nplugins.${id} 不属于此发行版已安装的插件`)
   }
@@ -196,10 +205,14 @@ export async function prepareProductProfile({ product, home, shell, pluginConfig
     // These deployment defaults remain below preferences saved by the UI.
     const limits = [{ id: 'eduwork-concurrency', config: { maxConcurrentRequests: user?.features?.maxConcurrentRequests ?? 3 } }]
     if (baseline.configurableSubagents) limits.push({ id: 'subagent', config: { maxActiveSubagents: user?.features?.maxActiveSubagents ?? 2 } })
-    await writeNativeProfile({ profile, home, installation: runtimeDir, bundles: identity.bundles, optionalBundles: identity.optionalBundles, disabledByDefaultBundles: identity.disabledByDefaultBundles, restoreIndexSources: identity.requiredIndexSources ?? [], patches: [...nativePresets, ...composition, ...bundleRows, ...desktop, ...limits, ...legacyPresets, ...patches], parse, yaml, migrateSchedule: baseline.migrateSchedule === true, builtinSchedule: baseline.builtinSchedule === true })
+    const effectiveBundles = safeMode ? shippedBundles : identity.bundles
+    const effectivePatches = safeMode
+      ? [...nativePresets, ...composition, ...effectiveBundleRows, ...desktop, ...limits]
+      : [...nativePresets, ...composition, ...bundleRows, ...desktop, ...limits, ...legacyPresets, ...patches]
+    await writeNativeProfile({ profile, home, installation: runtimeDir, bundles: effectiveBundles, optionalBundles: safeMode ? [] : identity.optionalBundles, disabledByDefaultBundles: safeMode ? [] : identity.disabledByDefaultBundles, restoreIndexSources: safeMode ? [] : identity.requiredIndexSources ?? [], patches: effectivePatches, parse, yaml, migrateSchedule: baseline.migrateSchedule === true, builtinSchedule: baseline.builtinSchedule === true })
   } else {
-    await writeFile(join(profile, 'package.json'), JSON.stringify({ name: 'eduwork-desktop-profile', private: true, type: 'module', dsh: { profile: { bundles: identity.bundles } } }, null, 2) + '\n')
-    await writeFile(join(profile, 'cordis.patch.yml'), JSON.stringify([...composition, ...bundleRows, ...desktop, ...patches], null, 2) + '\n')
+    await writeFile(join(profile, 'package.json'), JSON.stringify({ name: 'eduwork-desktop-profile', private: true, type: 'module', dsh: { profile: { bundles: safeMode ? shippedBundles : identity.bundles } } }, null, 2) + '\n')
+    await writeFile(join(profile, 'cordis.patch.yml'), JSON.stringify(safeMode ? [...composition, ...effectiveBundleRows, ...desktop] : [...composition, ...bundleRows, ...desktop, ...patches], null, 2) + '\n')
   }
   const environment = {
     DSH_HOME: home, DSH_TELEMETRY_DISABLED: '1',
@@ -209,6 +222,11 @@ export async function prepareProductProfile({ product, home, shell, pluginConfig
     EDUWORK_PRODUCT_ROOT: product, EDUWORK_DESKTOP_SHELL: shell,
     DSH_MEDIA_NODE_ENV: join(product, mediaEnvironmentRelativePath(identity)),
   }
+  // School policy for the bundled third-party (dshmarket) community market.
+  // It lives in the read-only installation resources; generic products have
+  // no such file and keep dshmarket's own defaults.
+  const dshMarketPolicy = join(product, 'resources', 'dsh-market', 'policy.json')
+  if (await access(dshMarketPolicy).then(() => true, () => false)) environment.DSH_MARKET_POLICY = dshMarketPolicy
   if (enterpriseProfile) {
     environment.EDUWORK_OIDC_PROFILE = resolve(enterpriseProfile)
     environment.DSH_OIDC_ENTERPRISE_PROFILE = resolve(enterpriseProfile)

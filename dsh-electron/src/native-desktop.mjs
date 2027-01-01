@@ -24,7 +24,7 @@ import { migrationNoticeRelaunchArgs } from './migration-notice.mjs'
 import { configureEduworkPaths, activateEduworkPaths, resolveInstalledFirstRun, resolvePortableRedirect, recordPortableSource, installEduworkFromDmg, prepareEduworkDesktop, nativeBootstrap, desktopReady, desktopWebRoot,
   desktopStartupWindowPresent, trackHost, desktopHostLog, isQuitting, attachDesktopWindow, configureWindowNavigation,
   showDesktopFailure, prepareDesktopRecovery, cancelDesktopStartup, isShutdownFailed, recordStartupStopFailureHealth, showDesktop, checkProductUpdates, setDesktopQuitGuard, restartDesktop, stopDesktopServices, pickDesktopDirectory, desktopBootBrand, desktopStartupHint,
-  showHostStartupProgress, readInitialCloseAction, productUpdateObserver } from './product.mjs'
+  showHostStartupProgress, readInitialCloseAction, productUpdateObserver, requestSafeModeRestart } from './product.mjs'
 
 const bootstrapLock = configureEduworkPaths()
 // Electron accepts one privileged-scheme registration; the pet page scheme is
@@ -90,7 +90,9 @@ const recovery = new DesktopFatalRecovery({
       throw startupDiagnostic(serviceError, redactDiagnostic)
     }
   },
-  disablePlugins: async () => { throw new Error('Required distribution plugins cannot be disabled') },
+  // Startup recovery: relaunch into the isolated safe profile (required
+  // distribution plugins only). The user's normal profile is left untouched.
+  disablePlugins: async () => { requestSafeModeRestart() },
   // Exit is an explicit user decision. The Host/bridge stop failure is logged by
   // stop(); DesktopExit completes the approved quit with baseline semantics.
   exit: () => { recoveryExit = true; app.quit() },

@@ -589,7 +589,7 @@ app.whenReady().then(async () => {
   results.push('production upstream quit confirmation retains cancellation, idle checks, deduplication, disposal and safe diagnostics')
   let recoveryCalls = 0, recoveryStops = 0
   const recovery = new DesktopFatalRecovery({ messages: () => resolveDesktopLocale('zh').messages,
-    show: async options => { assert.equal(options.buttons.length, 2); recoveryCalls++; return { response: 0 } },
+ show: async options => { assert.equal(options.buttons.length, 3); recoveryCalls++; return { response: 0 } },
     stop: async () => { recoveryStops++ }, disablePlugins: async () => { throw new Error('must not disable distribution') },
     exit: () => {}, restart: () => {}, writeReport: async () => undefined })
   await Promise.all([recovery.report(new Error('synthetic'), 'host'), recovery.report(new Error('duplicate'), 'renderer')])
@@ -597,7 +597,7 @@ app.whenReady().then(async () => {
   if (await evaluate(`typeof dshDesktop.fileActions === 'object'`)) {
     let openedReport, reportDialogs = 0
     const diagnostics = new DesktopFatalRecovery({ messages: () => resolveDesktopLocale('zh').messages,
-      show: async options => { assert.equal(options.buttons.length, 3); return { response: reportDialogs++ === 0 ? 2 : 0 } },
+ show: async options => { assert.equal(options.buttons.length, 4); return { response: reportDialogs++ === 0 ? 3 : 0 } },
       stop: async () => {}, disablePlugins: assert.fail, exit() {}, restart: assert.fail,
       writeReport: async () => borrowedPath, revealReport: async path => { openedReport = path } })
     await diagnostics.report(new Error('synthetic report'), 'host')

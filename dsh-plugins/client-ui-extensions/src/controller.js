@@ -79,14 +79,5 @@ constructor(manager, catalog = extensions) {
     await this.refresh()
     this.patch({ busy: false, notice, error: error || this.state.error })
   }
-  /** Opt-in starter pack: enable only the missing, actionable rows. */
-  async enablePack(names) {
-    if (this.disposed) return
-    for (const name of names) {
-      const row = this.state.rows.find(item => item.name === name)
-      if (!row || row.enabled || row.error || row.readOnlyReason) continue
-      await this.setEnabled(name, true)
-    }
-  }
   dispose() { this.disposed = true; ++this.sequence; this.listeners.clear() }
 }

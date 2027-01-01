@@ -141,6 +141,14 @@ export function adaptInstallerLocales(locales, { productName, productVersion, di
       strings.INSTALLER_CANCEL = '取消'
       strings.INSTALLER_REPAIR_ORIGINAL = '找不到原安装目录。是否用此安装包在以下原位置重新安装？请先退出所有应用实例。个人数据和其他位置的程序副本会保留。'
       strings.INSTALLER_VERSION_LINE = `版本 ${productVersion}`
+      // Progress captions are drawn on one line by the installer overlay.
+      // Keep each caption short enough for its 504px box while telling the
+      // user which step they are in and roughly how long it should take.
+      strings.INSTALLER_NATIVE_PROGRESS = '正在准备安装… %d%%（步骤 1/5，首次安装约需 2–3 分钟）'
+      strings.INSTALLER_PROGRESS_EXTRACT = '正在解压程序文件… %d%%（步骤 2/5，约 1–2 分钟）'
+      strings.INSTALLER_PROGRESS_COPY = '正在安装程序文件… %d%%（步骤 3/5，请保持窗口开启）'
+      strings.INSTALLER_PROGRESS_REGISTER = '正在完成安装… %d%%（步骤 4/5，快捷方式与系统登记）'
+      strings.INSTALLER_PROGRESS_CLEAN = '正在清理临时文件… %d%%（步骤 5/5，即将完成）'
       strings.INSTALLER_UPDATE_LAUNCH_FAILED = `${productName} 更新已完成，但无法自动重新启动应用。请关闭此窗口后从开始菜单手动打开 ${productName}。`
       strings.INSTALLER_INIT_VERIFY_FAILED = '无法核实当前的安装位置或系统登记状态，安装已停止且尚未替换现有程序。请保留现有目录和备份文件，记录下方路径并联系支持协助排查。'
       strings.INSTALLER_RELOCATION_CONFLICT_RUNNING = `检测到其他 ${productName} 或同系列应用正在运行。移动安装位置前请先全部退出，然后重试。`
@@ -150,6 +158,11 @@ export function adaptInstallerLocales(locales, { productName, productVersion, di
       strings.INSTALLER_CANCEL = 'Cancel'
       strings.INSTALLER_REPAIR_ORIGINAL = 'The original installation folder is missing. Reinstall at the location below? Quit all app instances first. Personal data and copies in other locations will be kept.'
       strings.INSTALLER_VERSION_LINE = `Version ${productVersion}`
+      strings.INSTALLER_NATIVE_PROGRESS = 'Preparing setup… %d%% (step 1/5; about 2–3 min)'
+      strings.INSTALLER_PROGRESS_EXTRACT = 'Extracting app files… %d%% (step 2/5; about 1–2 min)'
+      strings.INSTALLER_PROGRESS_COPY = 'Installing files… %d%% (step 3/5; keep window open)'
+      strings.INSTALLER_PROGRESS_REGISTER = 'Registering shortcuts and integrations… %d%% (4/5)'
+      strings.INSTALLER_PROGRESS_CLEAN = 'Cleaning up temporary files… %d%% (5/5; almost done)'
       strings.INSTALLER_UPDATE_LAUNCH_FAILED = `${productName} finished updating, but could not restart automatically. Close this window and open ${productName} from the Start menu.`
       strings.INSTALLER_INIT_VERIFY_FAILED = 'Could not verify the current installation location or Windows registration. Setup stopped before replacing the installed app. Keep existing folders and backups, note the path below, and contact support.'
       strings.INSTALLER_RELOCATION_CONFLICT_RUNNING = `Another ${productName} or sibling app instance is running. Quit all running instances before moving the installation folder, then try again.`

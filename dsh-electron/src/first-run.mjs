@@ -23,10 +23,13 @@ export function firstRunPendingSync({ userRoot, dataLayout, platform = process.p
 export function firstRunDialogs({ productName = 'EduWork', suggestedSource, showMessageBox, showOpenDialog }) {
   return {
     choose: async () => {
-      const { response } = await showMessageBox({ type: 'question', title: `开始使用 ${productName}`,
-        message: '如何开始使用？',
-        detail: '可以从旧版便携客户端导入会话、附件、设置和凭据，也可以全新开始。导入不会修改旧目录。导入期间请保持旧客户端关闭，完成后从安装版继续使用。',
-        buttons: ['选择旧目录导入', '全新开始', '取消'], defaultId: 0, cancelId: 2, noLink: true })
+      // Only shown when portable data was actually detected (see product.mjs).
+      // Fresh users never see this dialog; if it is shown, fresh start is the
+      // safe default and importing old data is the explicit choice.
+      const { response } = await showMessageBox({ type: 'question', title: `从旧版导入数据到 ${productName}？`,
+        message: `检测到旧版 ${productName} 的便携客户端数据`,
+        detail: '可以导入会话、附件、设置和凭据到安装版。导入不会修改旧目录；导入期间请保持旧客户端关闭，完成后从安装版继续使用。也可以选择「全新开始」，不导入旧数据。',
+        buttons: ['导入旧版数据', '全新开始', '取消'], defaultId: 1, cancelId: 2, noLink: true })
       return ['import', 'fresh', 'cancel'][response]
     },
     pickSource: async () => {

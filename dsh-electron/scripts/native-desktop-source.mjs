@@ -64,10 +64,13 @@ function createUpstreamProductApi(): DshDesktopProductApi {`)
     replace("if (permission !== 'media') return true", "if (permission !== 'media') return permission === 'clipboard-sanitized-write' && contents === primary() && details.isMainFrame && applicationFrame(origin)")
     replace("if (permission !== 'media') { callback(true); return }", "if (permission !== 'media') { callback(permission === 'clipboard-sanitized-write' && contents === primary() && details.isMainFrame && applicationFrame(details.requestingUrl)); return }")
   }
-  if (file.endsWith('/fatal-recovery.ts')) {
-    // Disabling all plugins also disables this distribution's essential login,
-    // Studio and service adapters. Offer restart/exit, not that destructive path.
-    replace(': [messages.exitApplication, messages.restartApplication, messages.disableThirdPartyPlugins]', ': [messages.exitApplication, messages.restartApplication]')
+  if (file === 'apps/desktop/src/locale.ts') {
+    // The recovery action launches the isolated safe profile (required
+    // distribution plugins only) instead of disabling product plugins in place.
+    replace("disableThirdPartyPlugins: 'Disable third-party plugins, back up profile patch, and restart',",
+      "disableThirdPartyPlugins: 'Restart in safe mode (bundled core plugins only)',")
+    replace("disableThirdPartyPlugins: '禁用第三方插件、备份 profile patch 并重启',",
+      "disableThirdPartyPlugins: '以安全模式重启（仅加载随包核心插件）',")
   }
   if (file.endsWith('/quit-confirmation.ts')) {
     // Host inspection errors can contain private configuration values.

@@ -12,6 +12,16 @@ export const RUNTIME_OFFICIAL_BUNDLES = Object.freeze([
   '@deepseek-ai/dsh-experimental-plugin-market-bundle',
 ])
 
+// Third-party bundles pinned into the product Runtime during assembly. They
+// use the same optional-bundle lifecycle as the official bundles, but are
+// installed from their own locked npm tarballs (not from the official Runtime).
+export const RUNTIME_THIRD_PARTY_BUNDLES = Object.freeze(['dshmarket'])
+
+export const RUNTIME_PRODUCT_BUNDLES = Object.freeze([
+  ...RUNTIME_OFFICIAL_BUNDLES,
+  ...RUNTIME_THIRD_PARTY_BUNDLES,
+])
+
 export function verifyRuntimeBundles(runtime, names = RUNTIME_OFFICIAL_BUNDLES) {
   assert.ok(Array.isArray(names) && names.every(name => typeof name === 'string'), 'runtime bundle names must be strings')
   const requireFromRuntime = createRequire(join(runtime, 'package.json'))
