@@ -290,9 +290,10 @@ async function removeProfileInstalls(profile, names, lock) {
 // Generated deployment defaults are an ordinary bundle BELOW the native user
 // patch. Never regenerate the latter: Settings writes it through configEditor.
 // This profile lives beside the 0.1.5 profile for rollback, in the same DSH home.
-export async function writeNativeProfile({ profile, home, installation, bundles, optionalBundles = [], disabledByDefaultBundles = [], patches, parse = JSON.parse, yaml, migrateSchedule = false, builtinSchedule = false, seedPluginRows = [] }) {
+export async function writeNativeProfile({ profile, home, installation, bundles, optionalBundles = [], disabledByDefaultBundles = [], patches, parse = JSON.parse, yaml, migrateSchedule = false, builtinSchedule = false, seedPluginRows = [], restoreIndexSources = [] }) {
   if (!Array.isArray(optionalBundles) || optionalBundles.some(value => typeof value !== 'string' || !bundles.includes(value))) throw new Error('Optional bundles must belong to the product bundle list')
   if (!Array.isArray(disabledByDefaultBundles) || disabledByDefaultBundles.some(value => !optionalBundles.includes(value))) throw new Error('Default-disabled bundles must be optional product bundles')
+  if (!Array.isArray(restoreIndexSources) || restoreIndexSources.some(value => typeof value !== 'string')) throw new Error('restoreIndexSources must be an array of URLs')
   if (!Array.isArray(seedPluginRows) || seedPluginRows.some(value => typeof value?.id !== 'string' || typeof value?.name !== 'string' || (value.config !== undefined && (typeof value.config !== 'object' || value.config === null || Array.isArray(value.config)))) || new Set(seedPluginRows.map(row => row.id)).size !== seedPluginRows.length) throw new Error('seedPluginRows must be unique { id, name, config? } plugin rows')
   const name = '@eduwork/generated-profile'
   const bundle = join(profile, 'node_modules', name)
@@ -448,6 +449,19 @@ export async function writeNativeProfile({ profile, home, installation, bundles,
       const next = { id: row.id, name: row.name ?? seed.name, ...(row.config || seed.config ? { config: { ...seed.config, ...row.config } } : {}), disabled: row.disabled }
       return JSON.stringify(next) === JSON.stringify(row) ? row : next
     })
-    if (missing.length || JSON.stringify(upgraded) !== JSON.stringify(existing)) await writeChanged(patchPath, stringify([...upgraded, ...missing]) + '\n')
+    // The distribution presets school index sources (e.g. the school plugin
+    // market). Removing one in Discover writes a profile override with a
+    // smaller indexes list; restore the product-provided sources on the next
+    // start so they can never be lost forever.
+    const restored = upgraded.map(row => {
+      if (row.id !== 'plugin-market' || restoreIndexSources.length === 0) return row
+      if (row.config !== undefined && (typeof row.config !== 'object' || row.config === null || Array.isArray(row.config))) return row
+      const config = row.config ?? {}
+      const current = Array.isArray(config.indexes) ? config.indexes : []
+      const absent = restoreIndexSources.filter(url => !current.includes(url))
+      if (absent.length === 0) return row
+      return { ...row, config: { ...config, indexes: [...absent, ...current] } }
+    })
+    if (missing.length || JSON.stringify(restored) !== JSON.stringify(existing)) await writeChanged(patchPath, stringify([...restored, ...missing]) + '\n')
   }
 }

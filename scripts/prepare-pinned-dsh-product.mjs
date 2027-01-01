@@ -81,6 +81,12 @@ if(values.edition){
   Object.assign(identity,{distribution:distribution.id,brand:distribution.brand,capabilities:distribution.capabilities,
     editionCommit:execFileSync('git',['rev-parse','HEAD'],{cwd:edition,encoding:'utf8',windowsHide:true}).trim(),
     sourcePackages:[...identity.sourcePackages,...entries.map(entry=>entry.name)]})
+  // Index sources the distribution presets (e.g. the school plugin market).
+  // The profile write restores them when a user removes them in Discover.
+  const requiredIndexSources=[...new Set((distribution.patches??[])
+    .flatMap(patch=>patch?.id==='plugin-market'&&Array.isArray(patch?.config?.indexes)?patch.config.indexes:[])
+    .filter(url=>typeof url==='string'))]
+  if(requiredIndexSources.length) identity.requiredIndexSources=requiredIndexSources
   // Optional edition-owned, read-only Linux update notice configuration. It is
   // copied into the packaged desktop settings by assemble-linux; no user input
   // or remote manifest can supply URLs or enable an installer.
