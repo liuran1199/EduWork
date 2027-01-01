@@ -8,9 +8,9 @@ const bundleRows = [
   { name: '@deepseek-ai/dsh-experimental-plugin-market-bundle', enabled: true, availability: 'installation', version: '0.3.0' },
 ]
 const pluginRows = [
-  { entryId: 'cppu-data-query', enabled: true, patchId: 'cppu-data-query', version: '1.0.0' },
-  { entryId: 'cppu-desktop-pet', enabled: true, patchId: 'cppu-desktop-pet', version: '1.0.0' },
-  { entryId: 'enterprise-oidc', enabled: true, readOnlyReason: 'unaddressable', version: '1.0.0' },
+  { entryId: 'include:cppu-data-query', enabled: true, patchId: 'cppu-data-query', version: '1.0.0' },
+  { entryId: 'include:cppu-desktop-pet', enabled: true, patchId: 'cppu-desktop-pet', version: '1.0.0' },
+  { entryId: 'include:enterprise-oidc', enabled: true, readOnlyReason: 'unaddressable', version: '1.0.0' },
 ]
 const manager = () => {
   const calls = []
