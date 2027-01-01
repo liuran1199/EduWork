@@ -42,7 +42,7 @@ const STATUS_TONES = {
   unpublished: 'neutral',
 }
 const STAGE_KEYS = { precheck: 'stagePrecheck', content: 'stageContent', 'content-review': 'stageContent', tech: 'stageTech', 'tech-review': 'stageTech', publish: 'stagePublish', published: 'stagePublish', comment: 'stageComment', system: 'stageSystem' }
-const ROLE_KEYS = { 'content-reviewer': 'roleContent', 'tech-reviewer': 'roleTech', publisher: 'rolePublisher' }
+const ROLE_KEYS = { 'content-reviewer': 'roleContent', 'tech-reviewer': 'roleTech', publisher: 'rolePublisher', submitter: 'roleSubmitter', system: 'roleSystem' }
 // The school API uses lowercase wire codes; the Host uses uppercase local codes.
 const CODE_ALIASES = {
   unauthenticated: 'NOT_CONNECTED', forbidden: 'FORBIDDEN', not_found: 'NOT_FOUND', body_too_large: 'FILE_TOO_LARGE',
@@ -376,6 +376,7 @@ export function SubmissionDetail({ api, t, id, onBack, onRevise }) {
       record.version && h('span', { className: 'eduwork-extensions-requirement' }, ' v' + record.version)),
     h('p', { className: 'eduwork-extensions-requirement' },
       [record.name, record.updatedAt ? `${t('updatedAt')} ${formatTime(record.updatedAt)}` : ''].filter(Boolean).join(' · ')),
+    record.id && h('p', { className: 'eduwork-extensions-requirement' }, `${t('submissionId')}：${record.id}`),
     status === 'published' && h('div', { className: 'eduwork-extensions-notice eduwork-extensions-notice-ok', role: 'status' }, t('publishedNotice')),
     status === 'unpublished' && h('div', { className: 'eduwork-extensions-notice', role: 'status' }, t('unpublishedNotice')),
     status === 'withdrawn' && h('div', { className: 'eduwork-extensions-notice', role: 'status' }, t('withdrawnNotice')),
@@ -390,11 +391,11 @@ export function SubmissionDetail({ api, t, id, onBack, onRevise }) {
     resubmittable && h('div', { className: 'eduwork-extensions-detail-actions' },
       h(Button, { disabled: busy, onClick: () => onRevise(record) }, t('reviseButton'))),
     commentable && !resubmittable && h('div', { className: 'eduwork-extensions-comment' },
-      h('textarea', { rows: 3, value: note, disabled: busy, placeholder: t('commentPlaceholder'), onChange: event => setNote(event.target.value) }),
+      h('textarea', { rows: 3, maxLength: 2000, value: note, disabled: busy, placeholder: t('commentPlaceholder'), onChange: event => setNote(event.target.value) }),
       h('div', { className: 'eduwork-extensions-form-actions' },
         h(Button, { disabled: busy || !note.trim(), onClick: () => void sendNote() }, busy ? t('submitting') : t('sendComment')))),
     commentable && resubmittable && h('div', { className: 'eduwork-extensions-comment' },
-      h('textarea', { rows: 2, value: note, disabled: busy, placeholder: t('commentPlaceholder'), onChange: event => setNote(event.target.value) }),
+      h('textarea', { rows: 2, maxLength: 2000, value: note, disabled: busy, placeholder: t('commentPlaceholder'), onChange: event => setNote(event.target.value) }),
       h('div', { className: 'eduwork-extensions-form-actions' },
         h(Button, { disabled: busy || !note.trim(), onClick: () => void sendNote() }, busy ? t('submitting') : t('sendComment')))),
     withdrawable && h('div', { className: 'eduwork-extensions-detail-actions' },
@@ -533,7 +534,7 @@ export function SubmissionForm({ api, t, reviseId, onCancel, onDone }) {
   }
 
   const input = (key, label, options = {}) => h('label', { key, className: 'eduwork-extensions-field' + (options.wide ? ' eduwork-extensions-field-wide' : '') },
-    h('span', null, t(label), h('span', { className: 'eduwork-extensions-req' }, ' *')),
+    h('span', null, t(label), options.optional ? null : h('span', { className: 'eduwork-extensions-req' }, ' *')),
     options.multiline
       ? h('textarea', { rows: options.rows ?? 3, value: fields[key], placeholder: options.placeholder ?? '', disabled, onChange: event => field(key, event.target.value) })
       : h('input', { type: 'text', value: fields[key], placeholder: options.placeholder ?? '', disabled, onChange: event => field(key, event.target.value) }),
@@ -573,8 +574,8 @@ export function SubmissionForm({ api, t, reviseId, onCancel, onDone }) {
       input('descriptionZh', 'fieldDescZh', { multiline: true, wide: true, rows: 2 }),
       input('descriptionEn', 'fieldDescEn', { multiline: true, wide: true, rows: 2 }),
       input('author', 'fieldAuthor'), input('license', 'fieldLicense', { placeholder: 'MIT / MulanPSL-2.0' }),
-      input('homepage', 'fieldHomepage', { placeholder: 'https://' }), input('repositoryUrl', 'fieldRepository', { placeholder: 'https://' }),
-      input('enginesDsh', 'fieldEngines', { hint: 'hintEngines' }), input('changelog', 'fieldChangelog', { wide: true, rows: 2 }),
+      input('homepage', 'fieldHomepage', { placeholder: 'https://' }), input('repositoryUrl', 'fieldRepository', { placeholder: 'https://', optional: true }),
+      input('enginesDsh', 'fieldEngines', { hint: 'hintEngines' }), input('changelog', 'fieldChangelog', { multiline: true, wide: true, rows: 2 }),
       input('usage', 'fieldUsage', { multiline: true, wide: true, rows: 3 }),
       fileField('source', 'fieldSource', '.zip', 'hintSource', true, files.source ? t('selectedFile') + files.source.name + ' (' + sizeText(files.source.size) + ')' : ''),
       fileField('icon', 'fieldIcon', '.svg,.png,.jpg,.jpeg,.webp', 'hintIcon', false, files.icon ? t('selectedFile') + files.icon.name + ' (' + sizeText(files.icon.size) + ')' : ''),

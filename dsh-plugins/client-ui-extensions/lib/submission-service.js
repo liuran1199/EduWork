@@ -287,7 +287,7 @@ export function createSubmissionBridge({
           return await callBackend('withdraw', { id: idOf(request.id) }, 30000)
         case 'comment': {
           const id = idOf(request.id)
-          if (typeof request.message !== 'string' || !request.message.trim() || request.message.trim().length > 4000) fail('INVALID_FIELDS', '补充说明不能为空，且不超过 4000 字。')
+          if (typeof request.message !== 'string' || !request.message.trim() || request.message.trim().length > 2000) fail('INVALID_FIELDS', '补充说明不能为空，且不超过 2000 字。')
           return await callBackend('comment', { id, message: request.message.trim() }, 30000)
         }
         case 'recovery.status': {
