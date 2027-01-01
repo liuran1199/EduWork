@@ -9,6 +9,7 @@ import { remotionRendererPatch } from '../patch-remotion-renderer-runtime.mjs'
 import { dshHmrStartupPatch } from '../patch-dsh-hmr-startup-runtime.mjs'
 import { dshAppBootResolutionPatch } from '../patch-dsh-app-boot-resolution-runtime.mjs'
 import { dshPluginInventoryPatch } from '../patch-dsh-plugin-inventory-runtime.mjs'
+import { connectorsTabOrderPatch, dshmarketTabOrderPatch } from '../patch-plugin-tab-order-runtime.mjs'
 import { writeJSON } from '../lib/build-util.mjs'
 import { candidate, verifyRuntime } from './check.mjs'
 import { digest, expectedWindowsPlugins, verifyDevelopmentRenderer } from './product-inputs.mjs'
@@ -41,6 +42,8 @@ export async function verifyDesktopPatches(modules, identity) {
     { ...dshHmrStartupPatch, afterSHA256: 'bb8f80abf7ecaa479b45aef7adb3adddaca3a7be249712cfc8be0b216a43514f' },
     { ...dshAppBootResolutionPatch, afterSHA256: '2b8212b0051f30a341d68425f2ca8924e9f58784c933aa018b5f20c471fa7c46' },
     { ...dshPluginInventoryPatch, afterSHA256: '6af709e93f54591f2cfb856cb8b4520995f4fc0e6b96871d66df36bea7c4eb83' },
+    { ...connectorsTabOrderPatch, afterSHA256: '4af8af163cfec386f85edebf855da5b469ca0fe7f85b87ca5321026e1ed4abc8' },
+    { ...dshmarketTabOrderPatch, afterSHA256: '496ddea282571970271d221d7c879ebe860c598d41c27a844b47f65a48a5f46b' },
   ]
   assert.deepEqual(receipts.slice(split), expected, 'Unexpected desktop patch receipt')
   for (const patch of expected) {

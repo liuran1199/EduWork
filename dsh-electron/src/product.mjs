@@ -119,6 +119,11 @@ export function restartDesktop(options) {
   return desktopExit.restart(options)
 }
 function safeModeMarkerPath() { return join(paths.userData, 'safe-mode-restart') }
+// Every title write must keep the recovery hint: the renderer's
+// page-title-updated event otherwise replaces the safe-mode title immediately.
+function desktopWindowTitle(name = settings.productName) {
+  return name + (safeModeActive ? (app.getLocale().toLowerCase().startsWith('zh') ? '（安全模式）' : ' (Safe Mode)') : '')
+}
 // Request a one-shot safe-mode launch. The flag is consumed by prepareDesktop
 // before the Host starts; normal launches always use the untouched user profile.
 export function requestSafeModeRestart() {
@@ -503,7 +508,7 @@ async function prepareDesktop() {
     settings.productName = user.product.name
     applyDesktopBrand(app, process.platform, settings)
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.setTitle(user.product.name + (safeModeActive ? (app.getLocale().toLowerCase().startsWith('zh') ? '（安全模式）' : ' (Safe Mode)') : ''))
+      mainWindow.setTitle(desktopWindowTitle(user.product.name))
       try { mainWindow.webContents.send('eduwork:boot-brand', desktopBootBrand()) } catch { /* BootPage only */ }
     }
     refreshTray()
@@ -739,7 +744,7 @@ export function nativeBootstrap() { if (!bootstrap) throw new Error('Native desk
 export async function desktopReady(shouldContinue = () => true) {
   if (!shouldContinue()) return
   if (safeModeActive && mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.setTitle(settings.productName + (app.getLocale().toLowerCase().startsWith('zh') ? '（安全模式）' : ' (Safe Mode)'))
+    mainWindow.setTitle(desktopWindowTitle())
   }
   await contentUpdates?.ready()
   // Never commit a successful migration receipt after a failed, cancelled or
@@ -814,10 +819,10 @@ export async function attachDesktopWindow(window) {
   taskbar.attach(window)
   mainWindowPresented = false
   window.on('show', () => { mainWindowPresented = true })
-  window.setTitle(settings.productName)
+  window.setTitle(desktopWindowTitle())
   window.setIcon(paths.icon)
   attachDockTheme(window)
-  window.on('page-title-updated', event => { event.preventDefault(); window.setTitle(settings.productName) })
+  window.on('page-title-updated', event => { event.preventDefault(); window.setTitle(desktopWindowTitle()) })
   const showWindow = attachWindowVisibility({ app, window, isQuitting,
     shouldExit: () => desktopFailureShown || shouldExitOnClose(), hasTray: () => Boolean(tray) })
   const show = () => (updateCompleted || startupMessage) && showWindow()
