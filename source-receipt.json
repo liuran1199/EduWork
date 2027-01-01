@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.1",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2027-01-01T10:41:59.814Z",
-  "fileSetSHA256": "a6b82d030c1232dbae6fa9049e157324aad04f7a3409c154787e739d1d6b25b8",
+  "createdAt": "2027-01-01T11:13:47.034Z",
+  "fileSetSHA256": "58903c682466dd483de57bfc01cdeca40f7047a5d11a24707c4253d195ac5774",
   "files": [
     {
       "path": ".gitattributes",
@@ -1413,7 +1413,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "8f7942a41fb09c56a8c2eaefe226dacbfa3fd2925cc2ae12ee4447feef976d58"
+      "sha256": "b2faecf63105917bfe2831a1e2bae4e32b2a9d38dd759c9cf7d50954cfd9ba63"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
@@ -1981,7 +1981,7 @@
     },
     {
       "path": "dsh-host/product-profile.mjs",
-      "sha256": "d98e65fd91c0e1c8ee012c266ae6547e3b5b58cfca58f596dff0f54bc14fbcef"
+      "sha256": "bdbb84e8c5fd44d88009e73f651c500100bed9830e6950affa91d33c2d1222b0"
     },
     {
       "path": "dsh-host/publisher-bootstrap.mjs",
@@ -2121,7 +2121,7 @@
     },
     {
       "path": "dsh-host/test/product-profile.test.mjs",
-      "sha256": "6beb6d99461d87fa381d49f773486b6c15a460612df8d0779c75da10bd823493"
+      "sha256": "157bb63c67c989e6253fda8a84964626ff79549885d9e9a5b20c5850ddc86e55"
     },
     {
       "path": "dsh-host/test/publisher-bootstrap.test.mjs",
@@ -3073,15 +3073,23 @@
     },
     {
       "path": "dsh-plugins/client-ui-extensions/lib/index.js",
-      "sha256": "c1fa0e0ff2e5e79a7189975405d129f2a457a4baafc2a4af50133ff8c0460376"
+      "sha256": "58450b82a1901f17e31c8d75b6d477476e22856f1b7e65f7e040c6fde90a9518"
     },
     {
       "path": "dsh-plugins/client-ui-extensions/lib/strings.js",
-      "sha256": "fa1feaa2730653a19b442f30e2eab77a1ff8951c577a9ced278c1b7e62057f4a"
+      "sha256": "de17fa11021d5387fe87c0645c5fc66bf444bfcec4aed79d9d4809253ff4961f"
+    },
+    {
+      "path": "dsh-plugins/client-ui-extensions/lib/submission-service.js",
+      "sha256": "e46cf23b7a1595fb0213117797c22c51df7c68f6e80d7f31d769dbdaac05130c"
+    },
+    {
+      "path": "dsh-plugins/client-ui-extensions/lib/typert.host.js",
+      "sha256": "67253b53e060f93e65001c58d1717305d1192e8f4a3b862a19fbb22892b337aa"
     },
     {
       "path": "dsh-plugins/client-ui-extensions/package.json",
-      "sha256": "336701e37517d866ab0519cd14bb8f9bb76b0a3a80f40481e8695ac22af547a1"
+      "sha256": "d8c629132bf98c95445ce19af8378d6333e0c79cf3565ce0accf300f1840256b"
     },
     {
       "path": "dsh-plugins/client-ui-extensions/README_EN.md",
@@ -3093,11 +3101,15 @@
     },
     {
       "path": "dsh-plugins/client-ui-extensions/src/client.js",
-      "sha256": "621d2e1cb21e20f9bf1aeb9fbf6c41eaf1fdff13c01d479403fde371d8d27eb4"
+      "sha256": "b10b34e92a8a6984e82e6335f012f9614232aff5af0406d637b9d16c7b75d03e"
     },
     {
       "path": "dsh-plugins/client-ui-extensions/src/controller.js",
       "sha256": "a2002c7f2b238e509062b7b32514c71fee3ce434fe7d6041411effb51c506251"
+    },
+    {
+      "path": "dsh-plugins/client-ui-extensions/src/submission-ui.js",
+      "sha256": "7dce4f34e376457c05a5b21a976370e5b12987abc1206764d32b49a993cce119"
     },
     {
       "path": "dsh-plugins/client-ui-media-artifacts/build-client.mjs",
@@ -25149,7 +25161,7 @@
     },
     {
       "path": "scripts/assemble-pinned-dsh-source-product.mjs",
-      "sha256": "1d585626db35258f10b460cc545ac5d50dd2d7c9cf92c919a036ce50c7dc9167"
+      "sha256": "9bb4df403cd154b03b31c0d86978435868f38dbe4708d5bfd2feacd404e3b3e5"
     },
     {
       "path": "scripts/assemble-windows-installed-candidate.mjs",
@@ -25313,7 +25325,7 @@
     },
     {
       "path": "scripts/dsh030/desktop-payload.mjs",
-      "sha256": "83f33119d172e65d20f3d7bae34690131a25d2c60aeb20c506129392267080e2"
+      "sha256": "b675a0f4c54be2e6eadc36e12698282e415207b8ebcb85dc638141698f45bb6b"
     },
     {
       "path": "scripts/dsh030/desktop-smoke.mjs",
@@ -25696,6 +25708,10 @@
       "sha256": "591231b0a3f492a46644fc557469020791d0cb2ba302008f6830af14620a9409"
     },
     {
+      "path": "scripts/patch-plugin-tab-order-runtime.mjs",
+      "sha256": "887781f7fb3051749b83435410f90f63a75f4dd9cdba00d75d095c9dc5bcd69f"
+    },
+    {
       "path": "scripts/patch-remotion-bundler-runtime.mjs",
       "sha256": "faf9cbb7f20640f49d84f53aae5a775ddb9c7b0132841105c1d6f3e4d49f56dd"
     },
@@ -25990,6 +26006,14 @@
     {
       "path": "scripts/test/plugin-notification-contract.test.mjs",
       "sha256": "1907cb0438f74ccb4ec4d859fb818396a7e65833fe8cc9560b6680268eb14213"
+    },
+    {
+      "path": "scripts/test/plugin-submission.test.mjs",
+      "sha256": "3d9207c41b6b482aa72a029d41466cf9e7368c942fcf65fa83a3da8286a4a36d"
+    },
+    {
+      "path": "scripts/test/plugin-tab-order.test.mjs",
+      "sha256": "f762b425869a08d023f738780562dd91fe438087a0412793b3dabfce32103429"
     },
     {
       "path": "scripts/test/portable-product-links.test.mjs",

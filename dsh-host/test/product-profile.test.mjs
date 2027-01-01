@@ -109,6 +109,8 @@ test('safe mode uses an isolated profile with only required bundles and leaves t
   const normalManifest = await readFile(join(normal.profile, 'package.json'), 'utf8')
   const safe = await prepareProductProfile({ product, home, shell: 'electron', userConfig, safeMode: true })
   assert.notEqual(safe.profile, normal.profile)
+  assert.equal(safe.environment.EDUWORK_SAFE_MODE_ACTIVE, '1')
+  assert.equal(normal.environment.EDUWORK_SAFE_MODE_ACTIVE, '0')
   assert.equal(await readFile(join(normal.profile, 'package.json'), 'utf8'), normalManifest)
   const manifest = JSON.parse(await readFile(join(safe.profile, 'package.json'), 'utf8'))
   assert.deepEqual(manifest.dsh.profile.bundles, ['@deepseek-ai/dsh-bundle-base', '@eduwork/dsh-memory'])

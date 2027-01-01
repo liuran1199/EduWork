@@ -221,6 +221,10 @@ export async function prepareProductProfile({ product, home, shell, pluginConfig
     ...native ? {} : await prepareProductPresets({ product, home }),
     EDUWORK_PRODUCT_ROOT: product, EDUWORK_DESKTOP_SHELL: shell,
     DSH_MEDIA_NODE_ENV: join(product, mediaEnvironmentRelativePath(identity)),
+    // The always-loaded extension page uses this only to offer an explicit
+    // recovery action while the isolated safe profile is active. Normal
+    // launches overwrite it with '0' so an inherited variable cannot persist.
+    EDUWORK_SAFE_MODE_ACTIVE: safeMode ? '1' : '0',
   }
   // School policy for the bundled third-party (dshmarket) community market.
   // It lives in the read-only installation resources; generic products have

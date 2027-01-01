@@ -16,6 +16,7 @@ import { patchChatUserContentRuntime } from './patch-chat-user-content-runtime.m
 import { patchDshHmrStartupRuntime } from './patch-dsh-hmr-startup-runtime.mjs'
 import { patchDshAppBootResolutionRuntime } from './patch-dsh-app-boot-resolution-runtime.mjs'
 import { patchDshPluginInventoryRuntime } from './patch-dsh-plugin-inventory-runtime.mjs'
+import { patchPluginTabOrderRuntime } from './patch-plugin-tab-order-runtime.mjs'
 import { verifyRuntime } from './dsh030/check.mjs'
 import { copyPlugins } from './dsh030/prepare-product.mjs'
 import { adaptPrivateManifest, checkDevelopmentPlugins, installExtras, installThirdPartyBundles, prepareDevelopmentRenderer, verifyInstalledPlugins } from './dsh030/product-inputs.mjs'
@@ -76,6 +77,7 @@ const runtimePatches = [
   await patchDshHmrStartupRuntime(modules),
   await patchDshAppBootResolutionRuntime(modules),
   await patchDshPluginInventoryRuntime(modules),
+  ...await patchPluginTabOrderRuntime(modules),
 ]
 const exists = async path => access(path).then(() => true, () => false)
 // Published packages were copied from the locked npm dependencies above.
