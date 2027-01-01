@@ -31,7 +31,11 @@ constructor(manager, catalog = extensions) {
       const plugins = await this.manager.listPlugins()
       if (!plugins.ok) throw Error('list plugins failed')
       const builtinRows = builtins.map(meta => {
-        const row = plugins.value.find(plugin => plugin.entryId === meta.id)
+        // The native inventory keys entries as "include:<row id>" (or exposes
+        // the plain patch id); accept all three shapes so the switch state
+        // matches the real manager output.
+        const row = plugins.value.find(plugin =>
+          plugin.entryId === meta.id || plugin.patchId === meta.id || (typeof plugin.entryId === 'string' && plugin.entryId.endsWith(':' + meta.id)))
         return row ? { ...row, ...meta } : { ...meta, enabled: false, readOnlyReason: 'missing' }
       })
       this.patch({ rows, builtinRows, loading: false, error: '' })
