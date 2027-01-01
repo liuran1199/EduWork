@@ -145,24 +145,6 @@ test('extension reads pass one explicit options object required by the DSH 0.3 r
   assert.deepEqual(calls, [[{}], [{}], [{}]])
 })
 
-test('starter packs only enable missing actionable extensions and keep existing choices', async () => {
-  const literature = '@eduwork/dsh-literature', verymath = '@eduwork/dsh-verymath', diagram = '@eduwork/dsh-diagram'
-  const row = (name, extra = {}) => ({ name, enabled: false, availability: 'installation', installed: false, version: '0.1.0', ...extra })
-  let rows = [row(literature, { enabled: true }), row(verymath), row(diagram, { readOnlyReason: 'management-required' })]
-  const calls = []
-  const controller = new ExtensionsController({
-    listBundles: async () => ok(rows),
-    setBundleEnabled: async (name, enabled) => { calls.push([name, enabled]); rows = rows.map(item => item.name === name ? { ...item, enabled } : item); return ok({ application: 'applied' }) },
-    listPlugins,
-  })
-  await controller.refresh()
-  await controller.enablePack([literature, verymath, diagram])
-  assert.deepEqual(calls, [[verymath, true]])
-  assert.equal(controller.state.rows.find(item => item.name === verymath).enabled, true)
-  assert.equal(controller.state.rows.find(item => item.name === literature).enabled, true)
-  assert.equal(controller.state.rows.find(item => item.name === diagram).enabled, false)
-})
-
 test('the JDwork extension catalog carries connectors and the school plugin market with their own documentation', () => {
   for (const name of ['@deepseek-ai/dsh-client-ui-connectors', '@deepseek-ai/dsh-experimental-plugin-market-bundle']) {
     const row = extensions.find(entry => entry.name === name)

@@ -965,6 +965,18 @@ test('installer UI locale, pages, lifecycle, and PE verification enforce upstrea
     assert.ok(locale.strings.INSTALLER_PATH_OWNERSHIP.includes('EduWork@ECNU'))
     assert.ok(locale.strings.INSTALLER_VERSION_LINE.includes('0.5.0-dev.20261223.1'))
     assert.ok(locale.strings.INSTALLER_CANCEL)
+    const progressKeys = [
+      'INSTALLER_NATIVE_PROGRESS', 'INSTALLER_PROGRESS_EXTRACT', 'INSTALLER_PROGRESS_COPY',
+      'INSTALLER_PROGRESS_REGISTER', 'INSTALLER_PROGRESS_CLEAN',
+    ]
+    for (const key of progressKeys) {
+      const text = locale.strings[key]
+      assert.equal((text.match(/%d%%/g) ?? []).length, 1, `${key} keeps one percentage placeholder`)
+      assert.ok(text.length < 128, `${key} fits the installer caption buffer`)
+    }
+    assert.ok(locale.strings.INSTALLER_NATIVE_PROGRESS.includes('2–3'))
+    assert.match(locale.strings.INSTALLER_NATIVE_PROGRESS, locale.id === 'zh_CN' ? /步骤 1\/5/ : /step 1\/5/)
+    assert.match(locale.strings.INSTALLER_PROGRESS_EXTRACT, locale.id === 'zh_CN' ? /步骤 2\/5/ : /step 2\/5/)
     assert.ok(locale.strings.INSTALLER_UPDATE_LAUNCH_FAILED.includes('EduWork@ECNU'))
     assert.ok(locale.strings.INSTALLER_INIT_VERIFY_FAILED)
     assert.ok(locale.strings.INSTALLER_RELOCATION_CONFLICT_RUNNING.includes('EduWork@ECNU'))

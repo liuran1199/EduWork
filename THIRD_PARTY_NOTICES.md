@@ -8,6 +8,7 @@ EduWork combines independent components; its Mulan PSL v2 policy applies to new 
 - The optional calendar plugin bundles FullCalendar and its client dependencies. Their exact versions and integrity hashes are recorded in `dsh-plugins/calendar/build-deps/package-lock.json`. The built client includes the notices from those packages.
 - Node.js, Python, browser binaries, office libraries, speech engines and model weights have their own notices and redistribution terms. Keep the notice files alongside actual packaged resources.
 - Remotion uses its own license with eligibility and usage conditions. Including its source or runtime does not make it MIT licensed. Review the applicable upstream terms for the actual distributor and deployment.
+- The third-party community plugin market `dshmarket` 1.89.4 is bundled as an optional product runtime bundle (MIT, https://github.com/dsh-market/dsh-market). Its `undici` 7.30.5 dependency is nested under `dshmarket/node_modules` to avoid changing the official DSH Runtime's undici 8.x (both MIT).
 
 The file-level source receipt does not substitute for a dependency SBOM. Final desktop releases must include a complete SBOM and applicable runtime/model/media notices; desktop release preparation is a later stage.
 

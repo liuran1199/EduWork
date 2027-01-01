@@ -4,7 +4,7 @@ import { createTaskbarIndicator } from './taskbar-indicator.mjs'
 import { createDesktopPet } from './desktop-pet.mjs'
 import { createEmbeddedViews } from './embedded-views.mjs'
 import { applyDesktopBrand } from './desktop-brand.mjs'
-import { readFileSync, mkdirSync, mkdtempSync, writeFileSync, renameSync, existsSync } from 'node:fs'
+import { readFileSync, mkdirSync, mkdtempSync, writeFileSync, renameSync, existsSync, unlinkSync } from 'node:fs'
 import { readFile, writeFile, access, mkdir, stat, unlink, rmdir } from 'node:fs/promises'
 import { join, isAbsolute, dirname, basename } from 'node:path'
 import { execFile } from 'node:child_process'
@@ -74,6 +74,7 @@ const directoryPicker = new DesktopDirectoryPicker({ getWindow: () => mainWindow
 export const pickDesktopDirectory = signal => directoryPicker.pick(signal)
 app.on('will-quit', () => directoryPicker.dispose())
 let settings, paths, bootstrap, nativeBridge, tray, mainWindow, user
+let safeModeActive = false, safeModeInitialized = false
 let bootLogoPath, bootLogo = ''
 let initialCloseAction = 'tray'
 let migrationLaunch
@@ -116,6 +117,13 @@ const desktopExit = new DesktopExit({
 export function setDesktopQuitGuard(guard, onUpdateStopFailure) { confirmQuit = guard; reportUpdateStopFailure = onUpdateStopFailure }
 export function restartDesktop(options) {
   return desktopExit.restart(options)
+}
+function safeModeMarkerPath() { return join(paths.userData, 'safe-mode-restart') }
+// Request a one-shot safe-mode launch. The flag is consumed by prepareDesktop
+// before the Host starts; normal launches always use the untouched user profile.
+export function requestSafeModeRestart() {
+  mkdirSync(paths.userData, { recursive: true })
+  writeFileSync(safeModeMarkerPath(), '1\n')
 }
 function showRecoveryProgress(message) {
   if (isQuitting() || !mainWindow || mainWindow.isDestroyed()) return
@@ -342,6 +350,12 @@ async function chooseInstalledData(useProgress) {
   if (!await firstRunPending({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) return { action: 'reuse' }
   const suggestedSource = await portableSourceSuggestion({ localAppData: process.env.LOCALAPPDATA,
     distribution: settings.distribution, validate: root => inspectPortableSource({ sourceRoot: root, distribution: settings.distribution }) })
+  // No importable portable data means there is nothing to ask about: a new
+  // user goes straight into the app instead of seeing a migration dialog.
+  if (!suggestedSource) {
+    mkdirSync(paths.userData, { recursive: true })
+    return { action: 'fresh' }
+  }
   const { action, receipt } = await resolveFirstRunData({
     ...firstRunDialogs({ productName: settings.productName,
       suggestedSource,
@@ -422,6 +436,15 @@ async function prepareDesktop() {
     if (startupCancelled) throw new Error('Desktop preparation was cancelled')
   }
   check()
+  if (!safeModeInitialized) {
+    safeModeInitialized = true
+    const marker = safeModeMarkerPath()
+    safeModeActive = process.env.EDUWORK_SAFE_MODE === '1' || existsSync(marker)
+    if (safeModeActive) {
+      delete process.env.EDUWORK_SAFE_MODE
+      try { unlinkSync(marker) } catch (error) { if (error.code !== 'ENOENT') throw error }
+    }
+  }
   migrationLaunch = settings.dataLayout === 'installed' ? null : await readMigrationLaunch({root:paths.root,settings,argv:process.argv})
   check()
   const appearance = startupAppearance()
@@ -480,7 +503,7 @@ async function prepareDesktop() {
     settings.productName = user.product.name
     applyDesktopBrand(app, process.platform, settings)
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.setTitle(user.product.name)
+      mainWindow.setTitle(user.product.name + (safeModeActive ? (app.getLocale().toLowerCase().startsWith('zh') ? '（安全模式）' : ' (Safe Mode)') : ''))
       try { mainWindow.webContents.send('eduwork:boot-brand', desktopBootBrand()) } catch { /* BootPage only */ }
     }
     refreshTray()
@@ -627,7 +650,7 @@ async function prepareDesktop() {
     launch = JSON.parse(await readFile(privatePath, 'utf8'))
   }
   const prepared = await prepareProductProfile({ product: paths.product, home: paths.home, shell: 'electron',
-    pluginConfig: launch.pluginConfig, patches: launch.patches, enterpriseProfile: launch.enterpriseProfile, userConfig: paths.config, configurationOwnership:settings.configurationOwnership, managedContent })
+    pluginConfig: launch.pluginConfig, patches: launch.patches, enterpriseProfile: launch.enterpriseProfile, userConfig: paths.config, configurationOwnership:settings.configurationOwnership, managedContent, safeMode: safeModeActive })
   check()
   if (prepared.identity.distribution !== settings.distribution) throw new Error('Desktop and product editions do not match')
   for (const [key, value] of Object.entries({ ...prepared.environment, ...launch.environment })) if (typeof value === 'string') process.env[key] = value
@@ -715,6 +738,9 @@ async function prepareDesktop() {
 export function nativeBootstrap() { if (!bootstrap) throw new Error('Native desktop bridge is not ready'); return bootstrap }
 export async function desktopReady(shouldContinue = () => true) {
   if (!shouldContinue()) return
+  if (safeModeActive && mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.setTitle(settings.productName + (app.getLocale().toLowerCase().startsWith('zh') ? '（安全模式）' : ' (Safe Mode)'))
+  }
   await contentUpdates?.ready()
   // Never commit a successful migration receipt after a failed, cancelled or
   // quitting Host launch.
@@ -854,7 +880,7 @@ export async function attachDesktopWindow(window) {
     refreshTray = () => {
       if (!tray) return
       const items = pending()
-      tray.setToolTip(settings.productName + (items.length ? ` · ${items.length} 项待查看` : ''))
+      tray.setToolTip(settings.productName + (safeModeActive ? ' · 安全模式' : '') + (items.length ? ` · ${items.length} 项待查看` : ''))
       if (process.platform === 'darwin') tray.setTitle(items.length ? String(items.length) : '')
       tray.setContextMenu(Menu.buildFromTemplate([
       { label: '打开 ' + settings.productName, click: show },
@@ -864,6 +890,10 @@ export async function attachDesktopWindow(window) {
       ...petItem(),
       { label: '检查更新', click: () => { show(); void checkProductUpdates() } },
       { label: '设置', click: requestSettings },
+      { label: app.getLocale().toLowerCase().startsWith('zh')
+          ? (safeModeActive ? '退出安全模式并重启' : '安全模式重启（仅随包插件）')
+          : (safeModeActive ? 'Restart without safe mode' : 'Restart in safe mode (bundled plugins only)'),
+        click: () => { if (!safeModeActive) requestSafeModeRestart(); void restartDesktop() } },
       { type: 'separator' },
       { label: '退出 ' + settings.productName, click: () => app.quit() },
       ]))

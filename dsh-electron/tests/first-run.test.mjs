@@ -163,6 +163,10 @@ test('the gate reuses existing data without dialogs, and activation is idempoten
   const resolve = source.slice(source.indexOf('export async function resolveInstalledFirstRun()'), source.indexOf('export function installEduworkFromDmg()'))
   assert.match(resolve, /if \(!await firstRunPending\(\{ userRoot: paths\.userRoot, dataLayout: settings\.dataLayout \}\)\) return \{ action: 'reuse' \}/)
   assert.match(resolve, /createTarget: \(\) => mkdirSync\(paths\.userData, \{ recursive: true \}\)/)
+  const fresh = resolve.indexOf('if (!suggestedSource)')
+  const choose = resolve.indexOf('resolveFirstRunData({')
+  assert.ok(fresh >= 0 && fresh < choose, 'the no-portable-data branch must precede the dialog-based chooser')
+  assert.match(resolve.slice(fresh, choose), /mkdirSync\(paths\.userData, \{ recursive: true \}\)\s+return \{ action: 'fresh' \}/)
   const activate = source.slice(source.indexOf('export function activateEduworkPaths()'), source.indexOf('export async function resolveInstalledFirstRun()'))
   assert.match(activate, /if \(pathsActivated\) return/)
 })
@@ -193,18 +197,19 @@ function dialogFixture(responses, suggestedSource) {
   return { dialogs, boxes, opens }
 }
 
-test('choice dialog offers import, fresh start and cancel with cancel as the escape default', async () => {
+test('choice dialog offers import, fresh start and cancel with fresh start as the safe default', async () => {
   const { dialogs, boxes } = dialogFixture({ box: [0, 1, 2], open: [] })
   assert.equal(await dialogs.choose(), 'import')
   assert.equal(await dialogs.choose(), 'fresh')
   assert.equal(await dialogs.choose(), 'cancel')
   assert.equal(boxes.length, 3)
   for (const options of boxes) {
-    assert.deepEqual(options.buttons, ['选择旧目录导入', '全新开始', '取消'])
+    assert.deepEqual(options.buttons, ['导入旧版数据', '全新开始', '取消'])
     assert.equal(options.cancelId, 2)
-    assert.equal(options.defaultId, 0)
+    assert.equal(options.defaultId, 1)
     assert.equal(options.noLink, true)
     assert.match(options.title, /EduWork 测试版/)
+    assert.match(options.message, /检测到旧版 EduWork 测试版/)
   }
 })
 

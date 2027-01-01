@@ -18,6 +18,19 @@ export const json = async path => JSON.parse(await readFile(path, 'utf8'))
 export const digest = async file => createHash('sha256').update(await readFile(file)).digest('hex')
 export const extrasFile = join(candidate, 'desktop-extras.json')
 export const pluginNames = productPackages.map(row => row.name)
+// Third-party product bundles are pinned independently from the official DSH
+// Runtime and from the @eduwork published plugin locks. The host bundle and
+// its nested dependency must remain offline-installable.
+export const THIRD_PARTY_RUNTIME_PACKAGES = Object.freeze([
+  { name: 'dshmarket', version: '1.89.4', integrity: 'sha512-2SamtlsayP9XzBV4B9NlKjkdm9qSNZt4+gXVaTea5frGN4dxOfk/rP+NEILwU/Y6IaZy1noPqD4AneUNuETj/A==',
+    resolved: 'https://registry.npmjs.org/dshmarket/-/dshmarket-1.89.4.tgz' },
+])
+export const THIRD_PARTY_NESTED_PACKAGES = Object.freeze([
+  // dshmarket 1.89.4 declares undici ^7.30.4, while the pinned DSH Runtime has
+  // undici 8.x. Keep the 7.x line isolated under dshmarket/node_modules.
+  { parent: 'dshmarket', name: 'undici', version: '7.30.5', integrity: 'sha512-i3Q7zyqV+qOwVSWUtILr0mXTQt0oUevFobbyCKiQ2MZKgYufbel4+RtdTcfvFt89g0kIaLkTzuYsNZNrUNnwHA==',
+    resolved: 'https://registry.npmjs.org/undici/-/undici-7.30.5.tgz' },
+])
 const expected = [
   '@deepseek-ai/dsh-browser-use', '@deepseek-ai/dsh-experimental-browser-use-playwright-mcp',
   '@deepseek-ai/dsh-experimental-browser-use-runtime', '@deepseek-ai/dsh-subagent-acp',
@@ -71,6 +84,33 @@ export async function installExtras(runtime) {
     }
   }
   return extras
+}
+
+export async function installThirdPartyBundles(runtime) {
+  const modules = join(runtime, 'node_modules')
+  const npm = createRequire(join(dirname(process.execPath), process.platform === 'win32' ? '.' : '../lib', 'node_modules/npm/package.json'))
+  const pacote = npm('pacote')
+  for (const { name } of THIRD_PARTY_RUNTIME_PACKAGES) {
+    const entry = await stat(join(modules, name)).catch(error => {
+      if (error.code !== 'ENOENT') throw error
+    })
+    assert(!entry, 'Use a clean desktop Runtime without ' + name)
+  }
+  for (const p of THIRD_PARTY_RUNTIME_PACKAGES) {
+    const path = join(modules, p.name)
+    await pacote.extract(p.resolved, path, { integrity: p.integrity, ignoreScripts: true, preferOffline: true, cache: process.env.npm_config_cache })
+    const manifest = await json(join(path, 'package.json'))
+    assert.equal(manifest.name, p.name)
+    assert.equal(manifest.version, p.version)
+  }
+  for (const p of THIRD_PARTY_NESTED_PACKAGES) {
+    const path = join(modules, p.parent, 'node_modules', p.name)
+    await pacote.extract(p.resolved, path, { integrity: p.integrity, ignoreScripts: true, preferOffline: true, cache: process.env.npm_config_cache })
+    const manifest = await json(join(path, 'package.json'))
+    assert.equal(manifest.name, p.name)
+    assert.equal(manifest.version, p.version)
+  }
+  return THIRD_PARTY_RUNTIME_PACKAGES.map(({ name, version }) => ({ name, version }))
 }
 
 export function adaptPrivateManifest(manifest, identity) {

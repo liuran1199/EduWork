@@ -18,10 +18,10 @@ import { patchDshAppBootResolutionRuntime } from './patch-dsh-app-boot-resolutio
 import { patchDshPluginInventoryRuntime } from './patch-dsh-plugin-inventory-runtime.mjs'
 import { verifyRuntime } from './dsh030/check.mjs'
 import { copyPlugins } from './dsh030/prepare-product.mjs'
-import { adaptPrivateManifest, checkDevelopmentPlugins, installExtras, prepareDevelopmentRenderer, verifyInstalledPlugins } from './dsh030/product-inputs.mjs'
+import { adaptPrivateManifest, checkDevelopmentPlugins, installExtras, installThirdPartyBundles, prepareDevelopmentRenderer, verifyInstalledPlugins } from './dsh030/product-inputs.mjs'
 import { readPublishedPackageLocks, verifyPublishedPackageFiles } from './published-package-inputs.mjs'
 import { pinnedDshDirectory, verifyPinnedDshReceipt } from './pinned-dsh-contract.mjs'
-import { selectOptionalProductBundles, productOptionalBundlePolicy, verifyRuntimeBundles, RUNTIME_OFFICIAL_BUNDLES } from './optional-product-bundles.mjs'
+import { selectOptionalProductBundles, productOptionalBundlePolicy, verifyRuntimeBundles, RUNTIME_PRODUCT_BUNDLES } from './optional-product-bundles.mjs'
 
 const { values } = parseArgs({ options: Object.fromEntries(['runtime', 'source', 'dependencies', 'host', 'output', 'edition'].map(key => [key, { type: 'string' }])) })
 if (['runtime', 'source', 'dependencies', 'host', 'output'].some(key => !values[key])) throw new Error('Use --runtime --source --dependencies --host --output with separate qualification directories')
@@ -48,8 +48,7 @@ const packages = await checkDevelopmentPlugins(paths.runtime, paths.dependencies
 if (!packages.every(p => p.source === 'npm')) throw Error('Desktop assembly requires locked npm plugins')
 const pluginInstallLock = await readFile(join(paths.dependencies, 'package-lock.json'))
 const edition = paths.edition ? await json(join(paths.edition, 'edition/distribution.json')) : {}
-verifyRuntimeBundles(paths.runtime)
-const policy = productOptionalBundlePolicy(allPublishedLocks, { ...distribution.extensionDefaults, ...edition.extensionDefaults }, RUNTIME_OFFICIAL_BUNDLES)
+const policy = productOptionalBundlePolicy(allPublishedLocks, { ...distribution.extensionDefaults, ...edition.extensionDefaults }, RUNTIME_PRODUCT_BUNDLES)
 const { locks: publishedLocks, optionalBundles, disabledByDefaultBundles, excludedOptionalBundles } = selectOptionalProductBundles({
   locks: allPublishedLocks, ...policy,
   excluded: edition.excludedOptionalBundles, dependencyLock: JSON.parse(pluginInstallLock),
@@ -62,7 +61,8 @@ await cp(paths.runtime, join(paths.output, 'd'), { recursive: true })
 await writeFile(join(paths.output, 'd/.eduwork-plugin-install-lock.json'), pluginInstallLock)
 const modules = join(paths.output, 'd/node_modules')
 // Settings navigation icons use the official settings.section.icon Slot since rc.1.
-const extraRuntimePackages = await installExtras(join(paths.output, 'd'))
+const extraRuntimePackages = [...await installExtras(join(paths.output, 'd')), ...await installThirdPartyBundles(join(paths.output, 'd'))]
+verifyRuntimeBundles(join(paths.output, 'd'), RUNTIME_PRODUCT_BUNDLES)
 const omittedPackages = await copyPlugins(paths.dependencies, modules, externalPackages, { omitUnused: true })
 const runtimePatches = [
   ...await prepareDevelopmentRenderer(modules),

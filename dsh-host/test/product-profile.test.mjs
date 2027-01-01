@@ -98,6 +98,26 @@ test('rc.1 reads independent request and subagent defaults below saved UI choice
   assert.equal(current.subagent.maxActiveSubagents, 2)
 })
 
+test('safe mode uses an isolated profile with only required bundles and leaves the normal profile alone', async t => {
+  const { root, product, home } = await fixture(t)
+  const identity = { distribution: 'eduwork', dshVersion: '0.1.5-rc.2', dshCommit: 'fb2c4b9e698e30edb738bca4cf0618587db7d203',
+    bundles: ['@deepseek-ai/dsh-bundle-base', '@eduwork/dsh-memory', '@eduwork/dsh-mail'], optionalBundles: ['@eduwork/dsh-mail'] }
+  await writeFile(join(product, 'assembly.json'), JSON.stringify(identity))
+  const userConfig = join(root, 'eduwork.jsonc')
+  await writeFile(userConfig, JSON.stringify({ schemaVersion: 1 }))
+  const normal = await prepareProductProfile({ product, home, shell: 'electron', userConfig })
+  const normalManifest = await readFile(join(normal.profile, 'package.json'), 'utf8')
+  const safe = await prepareProductProfile({ product, home, shell: 'electron', userConfig, safeMode: true })
+  assert.notEqual(safe.profile, normal.profile)
+  assert.equal(await readFile(join(normal.profile, 'package.json'), 'utf8'), normalManifest)
+  const manifest = JSON.parse(await readFile(join(safe.profile, 'package.json'), 'utf8'))
+  assert.deepEqual(manifest.dsh.profile.bundles, ['@deepseek-ai/dsh-bundle-base', '@eduwork/dsh-memory'])
+  // Entering safe mode again rebuilds the temporary profile, still without
+  // touching the normal profile's activation state.
+  await prepareProductProfile({ product, home, shell: 'electron', userConfig, safeMode: true })
+  assert.equal(await readFile(join(normal.profile, 'package.json'), 'utf8'), normalManifest)
+})
+
 test('both shells activate only configured media tools and reread capability switches without rewriting JSONC', async t => {
   const { root, product } = await fixture(t)
   const composition = JSON.parse(await readFile(join(product, 'composition.json'), 'utf8'))
