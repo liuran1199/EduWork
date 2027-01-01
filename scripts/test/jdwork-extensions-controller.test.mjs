@@ -10,7 +10,7 @@ const bundleRows = [
 const pluginRows = [
   { entryId: 'include:cppu-data-query', enabled: true, patchId: 'cppu-data-query', version: '1.0.0' },
   { entryId: 'include:cppu-desktop-pet', enabled: true, patchId: 'cppu-desktop-pet', version: '1.0.0' },
-  { entryId: 'include:enterprise-oidc', enabled: true, readOnlyReason: 'unaddressable', version: '1.0.0' },
+  { entryId: 'include:enterprise-oidc', enabled: true, patchId: 'enterprise-oidc', version: '1.0.0' },
 ]
 const manager = () => {
   const calls = []
@@ -37,8 +37,7 @@ test('refresh lists the switchable built-ins and keeps OIDC read-only', async ()
   const oidc = rows.find(row => row.id === 'enterprise-oidc')
   assert.equal(query.enabled, true)
   assert.ok(query.patchId)
-  assert.ok(oidc.readOnlyReason)
-  assert.equal(oidc.patchId, undefined)
+  assert.ok(oidc.readOnlyReason, 'OIDC is locked even when the manager would allow the switch')
 })
 
 test('setEnabledBuiltin refuses read-only rows and forwards switchable ones', async () => {
@@ -48,5 +47,5 @@ test('setEnabledBuiltin refuses read-only rows and forwards switchable ones', as
   await controller.setEnabledBuiltin('enterprise-oidc', false)
   assert.ok(!mock.calls.some(([kind]) => kind === 'plugin'))
   await controller.setEnabledBuiltin('cppu-data-query', false)
-  assert.ok(mock.calls.some(([kind, id, enabled]) => kind === 'plugin' && id === 'cppu-data-query' && enabled === false))
+  assert.ok(mock.calls.some(([kind, id, enabled]) => kind === 'plugin' && id === 'include:cppu-data-query' && enabled === false), 'setPluginEnabled receives the namespaced entryId')
 })
